@@ -25,9 +25,14 @@ const LoginScreen = ({ navigation }) => {
     console.log('Forgot password pressed');
   };
 
-  const handleSignup = () => {
-    // Handle signup navigation here
-    console.log('Signup pressed');
+  const handleDesignerSignup = () => {
+    // Handle Designer signup navigation here
+    navigation.navigate('SignUpDesigner');
+  };
+
+  const handleFashionDesignerSignup = () => {
+    // Handle Fashion Designer signup navigation here
+    navigation.navigate('SignUpFashionDesigner');
   };
 
   return (
@@ -36,11 +41,11 @@ const LoginScreen = ({ navigation }) => {
         {/* Logo and Welcome Text */}
         <View style={styles.logoSection}>
           <Image
-            source={require('../../assets/images/logo.svg')}
+            source={require('../../assets/images/logo.jpg')}
             style={styles.logo}
             resizeMode="contain"
           />
-          <Text style={styles.welcomeText}>WELCOME BACK</Text>
+          <Text style={styles.welcomeText}>WELCOME TO D-TALK</Text>
         </View>
 
         {/* Hero Image Section */}
@@ -91,18 +96,31 @@ const LoginScreen = ({ navigation }) => {
             style={styles.forgotPassword}
             onPress={handleForgotPassword}
           >
-            <Text style={styles.forgotPasswordText}>Forgot password </Text>
+            <Text style={styles.forgotPasswordText}>Forgot password {'>'}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.loginButton} onPress={handleLogin}>
             <Text style={styles.loginButtonText}>LOGIN</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.signupLink} onPress={handleSignup}>
-            <Text style={styles.signupText}>
-              Don't have an account? Signup 
-            </Text>
-          </TouchableOpacity>
+          {/* Signup Options */}
+          <View style={styles.signupSection}>
+            <Text style={styles.signupTitle}>Don't have an account?</Text>
+            
+            <TouchableOpacity 
+              style={styles.designerSignupButton} 
+              onPress={handleDesignerSignup}
+            >
+              <Text style={styles.designerSignupText}>Sign up as Designer</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity 
+              style={styles.fashionDesignerSignupButton} 
+              onPress={handleFashionDesignerSignup}
+            >
+              <Text style={styles.fashionDesignerSignupText}>Sign up as Fashion Designer</Text>
+            </TouchableOpacity>
+          </View>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -215,12 +233,43 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     letterSpacing: 1,
   },
-  signupLink: {
+  signupSection: {
     alignItems: 'center',
+    marginTop: 10,
   },
-  signupText: {
+  signupTitle: {
     color: '#666',
     fontSize: 14,
+    marginBottom: 15,
+  },
+  designerSignupButton: {
+    backgroundColor: '#f8f9fa',
+    borderRadius: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    marginBottom: 10,
+    borderWidth: 1,
+    borderColor: '#e0e0e0',
+    width: '100%',
+    alignItems: 'center',
+  },
+  designerSignupText: {
+    color: '#333',
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  fashionDesignerSignupButton: {
+    backgroundColor: '#000',
+    borderRadius: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    width: '100%',
+    alignItems: 'center',
+  },
+  fashionDesignerSignupText: {
+    color: '#fff',
+    fontSize: 14,
+    fontWeight: '500',
   },
 });
 

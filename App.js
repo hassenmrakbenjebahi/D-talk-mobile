@@ -1,11 +1,11 @@
 import { StatusBar } from 'expo-status-bar';
 import { StyleSheet } from 'react-native';
-import LoginScreen from './src/screens/LoginScreen';
+import AppNavigator from './src/navigation';
 
 export default function App() {
   return (
     <>
-      <LoginScreen />
+      <AppNavigator />
       <StatusBar style="auto" />
     </>
   );
