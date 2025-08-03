@@ -104,6 +104,8 @@ const SignUpDesigner = ({ navigation }) => {
 
   const handleCountrySelect = (countryName) => {
     setCountry(countryName);
+    // Clear state when country changes
+    setState('');
   };
 
   const handleStateSelect = (stateName) => {
@@ -122,7 +124,7 @@ const SignUpDesigner = ({ navigation }) => {
           <View style={styles.placeholder} />
         </View>
 
-        <Text style={styles.subtitle}>Click here if input fields are incorrect</Text>
+        
 
         {/* Profile Info Section */}
         <FormSection title="Profile Info">
@@ -192,6 +194,7 @@ const SignUpDesigner = ({ navigation }) => {
           <StatePicker
             placeholder="State"
             value={state}
+            selectedCountry={country}
             onSelect={handleStateSelect}
           />
         </FormSection>

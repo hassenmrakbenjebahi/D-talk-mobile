@@ -100,7 +100,7 @@ const SignUpFashionDesigner = ({ navigation }) => {
           <View style={styles.placeholder} />
         </View>
 
-        <Text style={styles.subtitle}>Click here if input fields are incorrect</Text>
+        
 
         {/* Profile Info Section */}
         <View style={styles.section}>
@@ -196,12 +196,17 @@ const SignUpFashionDesigner = ({ navigation }) => {
           <CountryPicker
             placeholder="Region"
             value={region}
-            onSelect={setRegion}
+            onSelect={(countryName) => {
+              setRegion(countryName);
+              // Clear state when country changes
+              setState('');
+            }}
           />
 
           <StatePicker
             placeholder="State"
             value={state}
+            selectedCountry={region}
             onSelect={setState}
           />
         </View>

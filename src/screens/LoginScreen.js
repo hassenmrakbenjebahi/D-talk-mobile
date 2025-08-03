@@ -21,8 +21,8 @@ const LoginScreen = ({ navigation }) => {
   };
 
   const handleForgotPassword = () => {
-    // Handle forgot password logic here
-    console.log('Forgot password pressed');
+    // Navigate to forgot password screen
+    navigation.navigate('ForgotPassword');
   };
 
   const handleDesignerSignup = () => {
