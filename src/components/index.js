@@ -7,3 +7,4 @@ export { default as DatePicker } from './DatePicker';
 export { default as CountryPicker } from './CountryPicker';
 export { default as StatePicker } from './StatePicker';
 export { default as CustomDatePicker } from './CustomDatePicker';
+export { default as SideMenu } from './SideMenu';

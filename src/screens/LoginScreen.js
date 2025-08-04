@@ -18,6 +18,8 @@ const LoginScreen = ({ navigation }) => {
   const handleLogin = () => {
     // Handle login logic here
     console.log('Login pressed');
+    // Navigate to Designer screen
+    navigation.navigate('DashboardDesigner');
   };
 
   const handleForgotPassword = () => {
