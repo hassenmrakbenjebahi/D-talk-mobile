@@ -8,6 +8,7 @@ import {
   ScrollView,
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
+import { COLORS } from '../constants';
 
 const SideMenu = ({ navigation, activeScreen, onClose }) => {
   const [policyCenterExpanded, setPolicyCenterExpanded] = useState(false);
@@ -225,7 +226,7 @@ const styles = StyleSheet.create({
     marginBottom: 5,
   },
   activeMenuItem: {
-    backgroundColor: '#F5DEB3',
+    backgroundColor: COLORS.CONNECTED_BUTTON,
   },
   menuIcon: {
     marginRight: 15,
@@ -269,7 +270,7 @@ const styles = StyleSheet.create({
     marginLeft: 'auto',
   },
   activeSubMenuItem: {
-    backgroundColor: '#F5DEB3',
+    backgroundColor: COLORS.CONNECTED_BUTTON,
     borderRadius: 8,
     marginHorizontal: 10,
   },

@@ -9,6 +9,7 @@ import {
   SafeAreaView,
   ScrollView,
 } from 'react-native';
+import { COLORS } from '../constants';
 
 const LoginScreen = ({ navigation }) => {
   const [email, setEmail] = useState('');
@@ -223,7 +224,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   loginButton: {
-    backgroundColor: '#000',
+    backgroundColor: COLORS.LOGIN_BUTTON,
     borderRadius: 8,
     paddingVertical: 15,
     alignItems: 'center',
@@ -261,7 +262,7 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   fashionDesignerSignupButton: {
-    backgroundColor: '#000',
+    backgroundColor: COLORS.LOGIN_BUTTON,
     borderRadius: 8,
     paddingVertical: 12,
     paddingHorizontal: 20,

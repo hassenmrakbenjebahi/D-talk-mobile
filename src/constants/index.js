@@ -1,1 +1,35 @@
+// Color constants
+export const COLORS = {
+  // Primary colors
+  PRIMARY: '#8B4513',
+  SECONDARY: '#F5DEB3', // Wheat color for connected users
+  BLACK: '#000000',
+  WHITE: '#FFFFFF',
+  
+  // Button colors
+  LOGIN_BUTTON: '#000000', // Black for login/signup buttons
+  CONNECTED_BUTTON: '#F5DEB3', // Wheat color for connected users
+  CONNECTED_BUTTON_ALT: '#DEB887', // Burlywood - alternative for better contrast
+  
+  // Text colors
+  TEXT_PRIMARY: '#333333',
+  TEXT_SECONDARY: '#666666',
+  TEXT_LIGHT: '#999999',
+  
+  // Background colors
+  BACKGROUND_PRIMARY: '#FFFFFF',
+  BACKGROUND_SECONDARY: '#F8F9FA',
+  BACKGROUND_LIGHT: '#F5F5F5',
+  
+  // Border colors
+  BORDER_LIGHT: '#E0E0E0',
+  BORDER_MEDIUM: '#CCCCCC',
+  
+  // Status colors
+  SUCCESS: '#28A745',
+  ERROR: '#DC3545',
+  WARNING: '#FFC107',
+  INFO: '#17A2B8',
+};
+
 // Export constants here

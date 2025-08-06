@@ -13,6 +13,8 @@ import AddDesignScreen from '../screens/designer/AddDesignScreen';
 import DetailDesignScreen from '../screens/designer/DetailDesignScreen';
 import SalesOverviewScreen from '../screens/designer/SalesOverviewScreen';
 import EarningScreen from '../screens/designer/EarningScreen';
+import WithdrawScreen from '../screens/designer/WithdrawScreen';
+import WithdrawSuccessScreen from '../screens/designer/WithdrawSuccessScreen';
 import PolicyCenterScreen from '../screens/designer/PolicyCenterScreen';
 import PolicyIssuesScreen from '../screens/designer/PolicyIssuesScreen';
 import RejectedDesignsScreen from '../screens/designer/RejectedDesignsScreen';
@@ -47,6 +49,8 @@ const AppNavigator = () => {
         <Stack.Screen name="DetailDesignScreen" component={DetailDesignScreen} />
         <Stack.Screen name="SalesOverview" component={SalesOverviewScreen} />
         <Stack.Screen name="Earning" component={EarningScreen} />
+        <Stack.Screen name="Withdraw" component={WithdrawScreen} />
+        <Stack.Screen name="WithdrawSuccess" component={WithdrawSuccessScreen} />
         <Stack.Screen name="PolicyCenter" component={PolicyCenterScreen} />
         <Stack.Screen name="PolicyIssues" component={PolicyIssuesScreen} />
         <Stack.Screen name="RejectedDesigns" component={RejectedDesignsScreen} />

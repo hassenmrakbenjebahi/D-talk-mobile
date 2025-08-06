@@ -10,6 +10,7 @@ import {
   Alert,
 } from 'react-native';
 import { DatePicker, CountryPicker, StatePicker, CustomDatePicker } from '../components';
+import { COLORS } from '../constants';
 
 const SignUpFashionDesigner = ({ navigation }) => {
   // Profile Info State
@@ -394,7 +395,7 @@ const styles = StyleSheet.create({
     color: '#007AFF',
   },
   createAccountButton: {
-    backgroundColor: '#000',
+    backgroundColor: COLORS.LOGIN_BUTTON,
     borderRadius: 8,
     paddingVertical: 15,
     marginHorizontal: 20,
