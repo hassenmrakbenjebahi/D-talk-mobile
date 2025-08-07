@@ -141,7 +141,11 @@ const SettingsScreen = ({ navigation }) => {
 
   const renderHeader = () => (
     <View style={styles.header}>
+      <TouchableOpacity style={styles.backButton} onPress={handleBack}>
+        <MaterialIcons name="arrow-back" size={24} color={COLORS.TEXT_PRIMARY} />
+      </TouchableOpacity>
       <Text style={styles.headerTitle}>Setting</Text>
+      <View style={styles.placeholder} />
     </View>
   );
 
@@ -193,7 +197,7 @@ const SettingsScreen = ({ navigation }) => {
         </Text>
       </TouchableOpacity>
       
-      <TouchableOpacity
+        <TouchableOpacity 
         style={[styles.tab, activeTab === 'professional' && styles.activeTab]}
         onPress={() => handleTabChange('professional')}
       >
@@ -347,7 +351,7 @@ const SettingsScreen = ({ navigation }) => {
               size={16} 
               color={COLORS.TEXT_SECONDARY} 
             />
-          </TouchableOpacity>
+        </TouchableOpacity>
         </View>
       </View>
     </View>
@@ -368,7 +372,7 @@ const SettingsScreen = ({ navigation }) => {
           <MaterialIcons name="edit" size={16} color={COLORS.TEXT_SECONDARY} />
         </View>
       </View>
-      
+
       <View style={styles.inputGroup}>
         <Text style={styles.inputLabel}>State</Text>
         <View style={styles.inputContainer}>
@@ -380,7 +384,7 @@ const SettingsScreen = ({ navigation }) => {
           <MaterialIcons name="edit" size={16} color={COLORS.TEXT_SECONDARY} />
         </View>
       </View>
-      
+
       <View style={styles.inputGroup}>
         <Text style={styles.inputLabel}>Phone number</Text>
         <View style={styles.inputContainer}>
@@ -397,7 +401,7 @@ const SettingsScreen = ({ navigation }) => {
   );
 
   const renderProfessionalInfo = () => (
-    <View style={styles.content}>
+      <View style={styles.content}>
       <Text style={styles.sectionTitle}>Social Engaging</Text>
       
       <View style={styles.inputGroup}>
@@ -480,14 +484,23 @@ const styles = StyleSheet.create({
     paddingBottom: 100, // Space for action buttons
   },
   header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     paddingHorizontal: 20,
     paddingTop: 20,
     paddingBottom: 15,
+  },
+  backButton: {
+    padding: 5,
   },
   headerTitle: {
     fontSize: 18,
     fontWeight: 'bold',
     color: COLORS.TEXT_PRIMARY,
+  },
+  placeholder: {
+    width: 34, // Same width as back button for centering
   },
   tabsContainer: {
     flexDirection: 'row',
