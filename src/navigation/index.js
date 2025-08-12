@@ -2,9 +2,9 @@ import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 
-import LoginScreen from '../screens/LoginScreen';
-import SignUpFashionDesigner from '../screens/SignUpFashionDesigner';
-import SignUpDesigner from '../screens/SignUpDesigner';
+import LoginScreen from '../screens/auth/LoginScreen';
+import SignUpFashionDesigner from '../screens/auth/SignUpFashionDesigner';
+import SignUpDesigner from '../screens/auth/SignUpDesigner';
 import DashboardDesignerScreen from '../screens/designer/DashboardDesignerScreen';
 
 // Designer Screens
@@ -21,11 +21,20 @@ import RejectedDesignsScreen from '../screens/designer/RejectedDesignsScreen';
 import NotificationScreen from '../screens/designer/NotificationScreen';
 import SettingsScreen from '../screens/designer/SettingsScreen';
 
+// Fashion Designer Screens
+import FashionDesignerDashboardScreen from '../screens/fashiondesigner/FashionDesignerDashboardScreen';
+import CategoryScreen from '../screens/fashiondesigner/CategoryScreen';
+import FashionDesignerSalesOverviewScreen from '../screens/fashiondesigner/FashionDesignerSalesOverviewScreen';
+import FashionDesignerEarningScreen from '../screens/fashiondesigner/FashionDesignerEarningScreen';
+import FashionDesignerPolicyCenterScreen from '../screens/fashiondesigner/FashionDesignerPolicyCenterScreen';
+import FashionDesignerNotificationScreen from '../screens/fashiondesigner/FashionDesignerNotificationScreen';
+import FashionDesignerSettingsScreen from '../screens/fashiondesigner/FashionDesignerSettingsScreen';
+
 // Password Reset Flow Screens
-import ForgotPasswordScreen from '../screens/ForgotPasswordScreen';
-import PasswordResetScreen from '../screens/PasswordResetScreen';
-import SetNewPasswordScreen from '../screens/SetNewPasswordScreen';
-import PasswordResetSuccessScreen from '../screens/PasswordResetSuccessScreen';
+import ForgotPasswordScreen from '../screens/auth/ForgotPasswordScreen';
+import PasswordResetScreen from '../screens/auth/PasswordResetScreen';
+import SetNewPasswordScreen from '../screens/auth/SetNewPasswordScreen';
+import PasswordResetSuccessScreen from '../screens/auth/PasswordResetSuccessScreen';
 
 const Stack = createStackNavigator();
 
@@ -56,6 +65,15 @@ const AppNavigator = () => {
         <Stack.Screen name="RejectedDesigns" component={RejectedDesignsScreen} />
         <Stack.Screen name="Notification" component={NotificationScreen} />
         <Stack.Screen name="Settings" component={SettingsScreen} />
+        
+        {/* Fashion Designer Screens */}
+        <Stack.Screen name="FashionDesignerDashboard" component={FashionDesignerDashboardScreen} />
+        <Stack.Screen name="CategoryScreen" component={CategoryScreen} />
+        <Stack.Screen name="FashionDesignerSalesOverview" component={FashionDesignerSalesOverviewScreen} />
+        <Stack.Screen name="FashionDesignerEarning" component={FashionDesignerEarningScreen} />
+        <Stack.Screen name="FashionDesignerPolicyCenter" component={FashionDesignerPolicyCenterScreen} />
+        <Stack.Screen name="FashionDesignerNotification" component={FashionDesignerNotificationScreen} />
+        <Stack.Screen name="FashionDesignerSettings" component={FashionDesignerSettingsScreen} />
         
         {/* Password Reset Flow */}
         <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />

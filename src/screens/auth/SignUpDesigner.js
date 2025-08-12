@@ -17,8 +17,8 @@ import {
   CountryPicker,
   StatePicker,
   CustomDatePicker,
-} from '../components';
-import { COLORS } from '../constants';
+} from '../../components';
+import { COLORS } from '../../constants';
 
 const SignUpDesigner = ({ navigation }) => {
   // Profile Info State

@@ -9,8 +9,8 @@ import {
   ScrollView,
   Alert,
 } from 'react-native';
-import { DatePicker, CountryPicker, StatePicker, CustomDatePicker } from '../components';
-import { COLORS } from '../constants';
+import { DatePicker, CountryPicker, StatePicker, CustomDatePicker } from '../../components';
+import { COLORS } from '../../constants';
 
 const SignUpFashionDesigner = ({ navigation }) => {
   // Profile Info State

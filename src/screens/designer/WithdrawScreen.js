@@ -9,6 +9,7 @@ import {
   TextInput,
   Switch,
   Alert,
+  Modal,
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { COLORS } from '../../constants';
@@ -36,6 +37,8 @@ const WithdrawScreen = ({ navigation, route }) => {
     setAsDefault: false,
   });
 
+
+
   // Validation State
   const [errors, setErrors] = useState({});
 
@@ -47,7 +50,15 @@ const WithdrawScreen = ({ navigation, route }) => {
   }, [withdrawAmount, totalBalance]);
 
   const canProceed = useMemo(() => {
-    return canWithdraw && isAmountValid && (primaryAccount.isDefault || (showNewAccount && newAccount.fullName && newAccount.bankName && newAccount.accountNumber && newAccount.password));
+    // If using primary account (default), only need valid amount
+    if (!showNewAccount && primaryAccount) {
+      return canWithdraw && isAmountValid;
+    }
+    // If adding new account, need all fields filled
+    if (showNewAccount) {
+      return canWithdraw && isAmountValid && newAccount.fullName && newAccount.bankName && newAccount.accountNumber && newAccount.password;
+    }
+    return false;
   }, [canWithdraw, isAmountValid, showNewAccount, newAccount, primaryAccount]);
 
   // Handlers
@@ -137,6 +148,8 @@ const WithdrawScreen = ({ navigation, route }) => {
       setErrors(prev => ({ ...prev, [field]: null }));
     }
   }, [errors]);
+
+
 
   // Render Methods
   const renderBalanceSection = () => (
@@ -244,16 +257,13 @@ const WithdrawScreen = ({ navigation, route }) => {
 
           <View style={styles.inputGroup}>
             <Text style={styles.inputLabel}>Bank / Post Name</Text>
-            <View style={styles.dropdownContainer}>
-              <TextInput
-                style={[styles.textInput, errors.bankName && styles.inputError]}
-                value={newAccount.bankName}
-                onChangeText={(text) => handleNewAccountChange('bankName', text)}
-                placeholder="Select bank"
-                placeholderTextColor={COLORS.TEXT_LIGHT}
-              />
-              <MaterialIcons name="keyboard-arrow-down" size={20} color={COLORS.TEXT_SECONDARY} />
-            </View>
+            <TextInput
+              style={[styles.textInput, errors.bankName && styles.inputError]}
+              value={newAccount.bankName}
+              onChangeText={(text) => handleNewAccountChange('bankName', text)}
+              placeholder="Enter bank name"
+              placeholderTextColor={COLORS.TEXT_LIGHT}
+            />
             {errors.bankName && <Text style={styles.errorText}>{errors.bankName}</Text>}
           </View>
 
@@ -339,6 +349,8 @@ const WithdrawScreen = ({ navigation, route }) => {
 
         {/* Continue Button */}
         {renderContinueButton()}
+
+
 
         {/* Withdrawal Information */}
         <View style={styles.withdrawalInfoSection}>
@@ -603,13 +615,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: COLORS.TEXT_PRIMARY,
   },
-  dropdownContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: COLORS.BACKGROUND_SECONDARY,
-    borderRadius: 8,
-    paddingHorizontal: 15,
-  },
+
   checkboxContainer: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -9,7 +9,7 @@ import {
   SafeAreaView,
   ScrollView,
 } from 'react-native';
-import { COLORS } from '../constants';
+import { COLORS } from '../../constants';
 
 const LoginScreen = ({ navigation }) => {
   const [email, setEmail] = useState('');
@@ -19,8 +19,8 @@ const LoginScreen = ({ navigation }) => {
   const handleLogin = () => {
     // Handle login logic here
     console.log('Login pressed');
-    // Navigate to Designer screen
-    navigation.navigate('DashboardDesigner');
+    // Navigate to Fashion Designer screen
+    navigation.navigate('FashionDesignerDashboard');
   };
 
   const handleForgotPassword = () => {
@@ -44,7 +44,7 @@ const LoginScreen = ({ navigation }) => {
         {/* Logo and Welcome Text */}
         <View style={styles.logoSection}>
           <Image
-            source={require('../../assets/images/logo.jpg')}
+            source={require('../../../assets/images/logo.jpg')}
             style={styles.logo}
             resizeMode="contain"
           />
@@ -54,7 +54,7 @@ const LoginScreen = ({ navigation }) => {
         {/* Hero Image Section */}
         <View style={styles.heroSection}>
           <Image
-            source={require('../../assets/images/3.jpg')}
+            source={require('../../../assets/images/3.jpg')}
             style={styles.heroImage}
             resizeMode="cover"
           />
