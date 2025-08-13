@@ -133,7 +133,7 @@ const CategoryScreen = ({ navigation, route }) => {
         <Text style={styles.headerTitle}>{category}'s Collection</Text>
         <TouchableOpacity 
           style={styles.addButton}
-          onPress={() => console.log('Add new product')}
+          onPress={() => navigation.navigate('AddFashionDesign')}
         >
           <MaterialIcons name="add" size={24} color="#fff" />
           <Text style={styles.addButtonText}>Upload New</Text>

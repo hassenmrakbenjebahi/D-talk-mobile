@@ -29,6 +29,7 @@ import FashionDesignerEarningScreen from '../screens/fashiondesigner/FashionDesi
 import FashionDesignerPolicyCenterScreen from '../screens/fashiondesigner/FashionDesignerPolicyCenterScreen';
 import FashionDesignerNotificationScreen from '../screens/fashiondesigner/FashionDesignerNotificationScreen';
 import FashionDesignerSettingsScreen from '../screens/fashiondesigner/FashionDesignerSettingsScreen';
+import AddFashionDesignScreen from '../screens/fashiondesigner/AddFashionDesignScreen';
 
 // Password Reset Flow Screens
 import ForgotPasswordScreen from '../screens/auth/ForgotPasswordScreen';
@@ -74,6 +75,7 @@ const AppNavigator = () => {
         <Stack.Screen name="FashionDesignerPolicyCenter" component={FashionDesignerPolicyCenterScreen} />
         <Stack.Screen name="FashionDesignerNotification" component={FashionDesignerNotificationScreen} />
         <Stack.Screen name="FashionDesignerSettings" component={FashionDesignerSettingsScreen} />
+        <Stack.Screen name="AddFashionDesign" component={AddFashionDesignScreen} />
         
         {/* Password Reset Flow */}
         <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
