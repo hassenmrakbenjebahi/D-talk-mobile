@@ -30,6 +30,9 @@ import FashionDesignerPolicyCenterScreen from '../screens/fashiondesigner/Fashio
 import FashionDesignerNotificationScreen from '../screens/fashiondesigner/FashionDesignerNotificationScreen';
 import FashionDesignerSettingsScreen from '../screens/fashiondesigner/FashionDesignerSettingsScreen';
 import AddFashionDesignScreen from '../screens/fashiondesigner/AddFashionDesignScreen';
+import FashionDesignGuidelinesScreen from '../screens/fashiondesigner/FashionDesignGuidelinesScreen';
+import FashionDesignerWithdrawScreen from '../screens/fashiondesigner/FashionDesignerWithdrawScreen';
+import FashionDesignerWithdrawSuccessScreen from '../screens/fashiondesigner/FashionDesignerWithdrawSuccessScreen';
 
 // Password Reset Flow Screens
 import ForgotPasswordScreen from '../screens/auth/ForgotPasswordScreen';
@@ -76,6 +79,9 @@ const AppNavigator = () => {
         <Stack.Screen name="FashionDesignerNotification" component={FashionDesignerNotificationScreen} />
         <Stack.Screen name="FashionDesignerSettings" component={FashionDesignerSettingsScreen} />
         <Stack.Screen name="AddFashionDesign" component={AddFashionDesignScreen} />
+        <Stack.Screen name="FashionDesignGuidelines" component={FashionDesignGuidelinesScreen} />
+        <Stack.Screen name="FashionDesignerWithdraw" component={FashionDesignerWithdrawScreen} />
+        <Stack.Screen name="FashionDesignerWithdrawSuccess" component={FashionDesignerWithdrawSuccessScreen} />
         
         {/* Password Reset Flow */}
         <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />

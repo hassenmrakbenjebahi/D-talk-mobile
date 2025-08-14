@@ -220,7 +220,10 @@ const AddFashionDesignScreen = ({ navigation }) => {
           <Text style={styles.instructionText}>
             For designs with technical specifications, attach a PDF outlining sketches, sizes, cuts, and production details.
           </Text>
-          <TouchableOpacity style={styles.learnMoreButton}>
+          <TouchableOpacity 
+            style={styles.learnMoreButton}
+            onPress={() => navigation.navigate('FashionDesignGuidelines')}
+          >
             <MaterialIcons name="arrow-forward" size={16} color={COLORS.PRIMARY} />
             <Text style={styles.learnMoreText}>Learn more about our guidelines for submitting Fashion designs.</Text>
           </TouchableOpacity>
