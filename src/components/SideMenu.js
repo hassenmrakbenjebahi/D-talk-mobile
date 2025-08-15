@@ -11,9 +11,6 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { COLORS } from '../constants';
 
 const SideMenu = ({ navigation, activeScreen, onClose }) => {
-  const [policyCenterExpanded, setPolicyCenterExpanded] = useState(false);
-  const [activeSubItem, setActiveSubItem] = useState(null);
-
   const menuItems = [
     {
       id: 'dashboard',
@@ -44,10 +41,6 @@ const SideMenu = ({ navigation, activeScreen, onClose }) => {
       title: 'Policy Center',
       icon: 'security',
       screen: 'PolicyCenter',
-      subItems: [
-        { id: 'issues', title: 'Issues', screen: 'PolicyIssues' },
-        { id: 'rejectedDesigns', title: 'Rejected designs', screen: 'RejectedDesigns' },
-      ],
     },
     {
       id: 'notification',
@@ -72,86 +65,33 @@ const SideMenu = ({ navigation, activeScreen, onClose }) => {
     }
   };
 
-  const handlePolicyCenterPress = () => {
-    setPolicyCenterExpanded(!policyCenterExpanded);
-  };
-
-  const handleSubItemPress = (screen, subItemId) => {
-    setActiveSubItem(subItemId);
-    handleMenuPress(screen, subItemId);
-  };
-
   const renderMenuItem = (item) => {
     const isActive = activeScreen === item.id;
-    const isPolicyCenter = item.id === 'policyCenter';
-    const isPolicyCenterActive = activeScreen === 'PolicyCenter' || activeScreen === 'PolicyIssues' || activeScreen === 'RejectedDesigns';
 
     return (
-      <View key={item.id}>
-        <TouchableOpacity
+      <TouchableOpacity
+        key={item.id}
+        style={[
+          styles.menuItem,
+          isActive && styles.activeMenuItem,
+        ]}
+        onPress={() => handleMenuPress(item.screen, item.id)}
+      >
+        <MaterialIcons
+          name={item.icon}
+          size={24}
+          color={isActive ? '#8B4513' : '#666'}
+          style={styles.menuIcon}
+        />
+        <Text
           style={[
-            styles.menuItem,
-            (isActive || (isPolicyCenter && isPolicyCenterActive)) && styles.activeMenuItem,
+            styles.menuText,
+            isActive && styles.activeMenuText,
           ]}
-          onPress={() => {
-            if (isPolicyCenter) {
-              handlePolicyCenterPress();
-            } else {
-              handleMenuPress(item.screen, item.id);
-            }
-          }}
         >
-          <MaterialIcons
-            name={item.icon}
-            size={24}
-            color={(isActive || (isPolicyCenter && isPolicyCenterActive)) ? '#8B4513' : '#666'}
-            style={styles.menuIcon}
-          />
-          <Text
-            style={[
-              styles.menuText,
-              (isActive || (isPolicyCenter && isPolicyCenterActive)) && styles.activeMenuText,
-            ]}
-          >
-            {item.title}
-          </Text>
-          {isPolicyCenter && (
-            <MaterialIcons
-              name={policyCenterExpanded ? 'expand-less' : 'expand-more'}
-              size={20}
-              color={(isActive || isPolicyCenterActive) ? '#8B4513' : '#666'}
-              style={styles.expandIcon}
-            />
-          )}
-        </TouchableOpacity>
-
-        {/* Render sub-items for Policy Center */}
-        {isPolicyCenter && policyCenterExpanded && item.subItems && (
-          <View style={styles.subMenuContainer}>
-            {item.subItems.map((subItem) => {
-              const isSubItemActive = activeScreen === subItem.screen || activeSubItem === subItem.id;
-              return (
-                <TouchableOpacity
-                  key={subItem.id}
-                  style={[
-                    styles.subMenuItem,
-                    isSubItemActive && styles.activeSubMenuItem,
-                  ]}
-                  onPress={() => handleSubItemPress(subItem.screen, subItem.id)}
-                >
-                  <View style={[styles.subMenuLine, isSubItemActive && styles.activeSubMenuLine]} />
-                  <Text style={[
-                    styles.subMenuText,
-                    isSubItemActive && styles.activeSubMenuText,
-                  ]}>
-                    {subItem.title}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-        )}
-      </View>
+          {item.title}
+        </Text>
+      </TouchableOpacity>
     );
   };
 
@@ -198,19 +138,19 @@ const styles = StyleSheet.create({
   },
   logo: {
     width: 80,
-    height: 40,
-    marginBottom: 10,
+    height: 80,
+    borderRadius: 40,
   },
   logoText: {
-    fontSize: 20,
+    fontSize: 24,
     fontWeight: 'bold',
-    color: '#333',
-    marginBottom: 5,
+    color: '#8B4513',
+    marginTop: 10,
   },
   arabicText: {
     fontSize: 14,
     color: '#666',
-    textAlign: 'center',
+    marginTop: 5,
   },
   menuContainer: {
     flex: 1,
@@ -221,12 +161,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 15,
     paddingHorizontal: 20,
-    marginHorizontal: 10,
-    borderRadius: 8,
-    marginBottom: 5,
+    borderBottomWidth: 1,
+    borderBottomColor: '#e0e0e0',
   },
   activeMenuItem: {
-    backgroundColor: COLORS.CONNECTED_BUTTON,
+    backgroundColor: '#8B4513',
   },
   menuIcon: {
     marginRight: 15,
@@ -237,49 +176,13 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   activeMenuText: {
-    color: '#8B4513',
+    color: '#fff',
     fontWeight: '600',
-  },
-  subMenuContainer: {
-    marginLeft: 20,
-  },
-  subMenuItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 10,
-    paddingHorizontal: 20,
-    marginLeft: 20,
-  },
-  subMenuLine: {
-    width: 2,
-    height: 20,
-    backgroundColor: '#ddd',
-    marginRight: 15,
-  },
-  subMenuText: {
-    fontSize: 14,
-    color: '#666',
   },
   closeButton: {
-    position: 'absolute',
-    top: 20,
-    right: 20,
-    padding: 10,
-  },
-  expandIcon: {
-    marginLeft: 'auto',
-  },
-  activeSubMenuItem: {
-    backgroundColor: COLORS.CONNECTED_BUTTON,
-    borderRadius: 8,
-    marginHorizontal: 10,
-  },
-  activeSubMenuLine: {
-    backgroundColor: '#8B4513',
-  },
-  activeSubMenuText: {
-    color: '#8B4513',
-    fontWeight: '600',
+    alignSelf: 'center',
+    padding: 15,
+    marginBottom: 20,
   },
 });
 

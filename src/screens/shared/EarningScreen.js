@@ -5,7 +5,7 @@ import {
   TouchableOpacity,
   StyleSheet,
   SafeAreaView,
-  ScrollView, 
+  ScrollView,
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { COLORS } from '../../constants';
@@ -17,18 +17,18 @@ const EarningScreen = ({ navigation, userType = 'designer' }) => {
   const [showDateFilter, setShowDateFilter] = useState(false);
   const [firstDate, setFirstDate] = useState('01/01/2024');
   const [lastDate, setLastDate] = useState('31/12/2024');
-  const [filteredEarnings, setFilteredEarnings] = useState(currentEarnings);
+  const [filteredTransactions, setFilteredTransactions] = useState([]);
 
   // Configuration based on user type
   const config = {
     designer: {
-      title: 'Earnings',
+      title: 'Earning',
       motivationText: 'Keep Inspiring With Your Designs & Reach Your Payout!',
       withdrawScreen: 'Withdraw',
       withdrawSuccessScreen: 'WithdrawSuccess',
     },
     fashionDesigner: {
-      title: 'Earnings',
+      title: 'Earning',
       motivationText: 'Keep Inspiring With Your Fashion Designs & Reach Your Payout!',
       withdrawScreen: 'FashionDesignerWithdraw',
       withdrawSuccessScreen: 'FashionDesignerWithdrawSuccess',
@@ -37,7 +37,11 @@ const EarningScreen = ({ navigation, userType = 'designer' }) => {
 
   const currentConfig = config[userType];
 
-  const canWithdraw = currentEarnings >= 100000; // 100 TND minimum
+  // Calculate progress percentage
+  const progressPercentage = Math.min((currentEarnings / paymentThreshold) * 100, 100);
+
+  // Check if withdraw button should be enabled (100 TND or more)
+  const canWithdraw = currentEarnings >= 100;
 
   const handleBack = () => {
     navigation.goBack();
@@ -45,32 +49,35 @@ const EarningScreen = ({ navigation, userType = 'designer' }) => {
 
   const handleWithdraw = () => {
     if (canWithdraw) {
+      // Navigate to WithdrawScreen with current earnings data
       navigation.navigate(currentConfig.withdrawScreen, {
         currentEarnings,
         paymentThreshold,
         canWithdraw,
       });
+    } else {
+      console.log('Earnings must reach 100 TND to withdraw');
     }
   };
 
-  const handleDateFilter = () => {
-    setShowDateFilter(true);
+  const handleAddPaymentMethod = () => {
+    // Navigate to payment method screen
+    console.log('Add payment method');
   };
 
-  const handleFilterApply = (startDate, endDate) => {
-    setFirstDate(startDate);
-    setLastDate(endDate);
+  const handleFilterByDateRange = () => {
+    // Filter transactions between firstDate and lastDate
+    console.log('Filtering transactions between:', firstDate, 'and', lastDate);
+
+    // Mock filtered transactions - in real app, this would fetch from API
+    const mockFilteredData = [
+      { id: 'TXN001', date: '2024-01-15', amount: '500 TND', method: 'Bank Transfer', status: 'Completed' },
+      { id: 'TXN002', date: '2024-01-20', amount: '300 TND', method: 'PayPal', status: 'Pending' },
+    ];
+
+    setFilteredTransactions(mockFilteredData);
     setShowDateFilter(false);
-    // Here you would typically filter earnings based on date range
-    // For now, we'll just update the filtered amount
-    setFilteredEarnings(currentEarnings * 0.8); // Simulate filtered results
   };
-
-  const handleFilterCancel = () => {
-    setShowDateFilter(false);
-  };
-
-  const progressPercentage = Math.min((currentEarnings / paymentThreshold) * 100, 100);
 
   return (
     <SafeAreaView style={styles.container}>
@@ -84,129 +91,181 @@ const EarningScreen = ({ navigation, userType = 'designer' }) => {
           <View style={styles.placeholder} />
         </View>
 
-        {/* Earnings Overview */}
+        {/* Informational Text */}
+        <View style={styles.infoSection}>
+          <Text style={styles.infoText}>
+            Track your earnings, view payment history, and manage your withdrawal settings
+          </Text>
+        </View>
+
+        {/* Your Earnings Section */}
         <View style={styles.earningsCard}>
-          <View style={styles.earningsHeader}>
-            <MaterialIcons name="account-balance-wallet" size={40} color={COLORS.SUCCESS} />
-            <View style={styles.earningsText}>
-              <Text style={styles.earningsLabel}>Your Current Earnings</Text>
-              <Text style={styles.earningsAmount}>{currentEarnings.toLocaleString()} TND</Text>
+          <Text style={styles.earningsTitle}>Your Earnings</Text>
+
+          <View style={styles.earningsContent}>
+            <View style={styles.earningsLeft}>
+              <View style={styles.earningsIllustration}>
+                <MaterialIcons name="person" size={40} color={COLORS.INFO} />
+                <MaterialIcons name="lightbulb" size={24} color={COLORS.WARNING} style={styles.lightbulbIcon} />
+                <View style={styles.coinsContainer}>
+                  <MaterialIcons name="monetization-on" size={16} color={COLORS.WARNING} />
+                  <MaterialIcons name="monetization-on" size={16} color={COLORS.WARNING} />
+                  <MaterialIcons name="monetization-on" size={16} color={COLORS.WARNING} />
+                </View>
+              </View>
+            </View>
+
+            <View style={styles.earningsRight}>
+              <View style={styles.currencyIllustration}>
+                <MaterialIcons name="attach-money" size={32} color={COLORS.SUCCESS} />
+                <MaterialIcons name="attach-money" size={28} color={COLORS.SUCCESS} />
+                <MaterialIcons name="attach-money" size={24} color={COLORS.SUCCESS} />
+              </View>
             </View>
           </View>
 
+          <Text style={styles.earningsAmount}>
+            {currentEarnings.toLocaleString()} TND
+          </Text>
+
           {/* Progress Bar */}
-          <View style={styles.progressSection}>
-            <View style={styles.progressHeader}>
-              <Text style={styles.progressLabel}>Progress to Payout</Text>
-              <Text style={styles.progressValue}>{progressPercentage.toFixed(1)}%</Text>
-            </View>
+          <View style={styles.progressContainer}>
             <View style={styles.progressBar}>
-              <View 
-                style={[styles.progressFill, { width: `${progressPercentage}%` }]} 
+              <View
+                style={[
+                  styles.progressFill,
+                  { width: `${progressPercentage}%` }
+                ]}
               />
             </View>
+            <Text style={styles.progressText}>
+              You're {progressPercentage.toFixed(1)}% of your payment threshold
+            </Text>
             <Text style={styles.thresholdText}>
-              {currentEarnings.toLocaleString()} / {paymentThreshold.toLocaleString()} TND
+              Payment threshold: {paymentThreshold.toLocaleString()} TND
             </Text>
           </View>
 
-          {/* Motivation Text */}
-          <Text style={styles.motivationText}>{currentConfig.motivationText}</Text>
+          <TouchableOpacity style={styles.motivationLink}>
+            <Text style={styles.motivationText}>
+              {currentConfig.motivationText}
+            </Text>
+          </TouchableOpacity>
         </View>
 
-        {/* Withdraw Button */}
-        <TouchableOpacity
-          style={[styles.withdrawButton, !canWithdraw && styles.withdrawButtonDisabled]}
-          onPress={handleWithdraw}
-          disabled={!canWithdraw}
-        >
-          <MaterialIcons name="account-balance-wallet" size={20} color={COLORS.WHITE} />
-          <Text style={styles.withdrawButtonText}>
-            {canWithdraw ? 'Withdraw' : 'Minimum 100 TND Required'}
-          </Text>
-        </TouchableOpacity>
+        {/* Withdraw Section */}
+        <View style={styles.withdrawSection}>
+          <TouchableOpacity
+            style={[
+              styles.withdrawButton,
+              canWithdraw && styles.withdrawButtonActive
+            ]}
+            onPress={handleWithdraw}
+            disabled={!canWithdraw}
+          >
+            <Text style={[
+              styles.withdrawButtonText,
+              canWithdraw && styles.withdrawButtonTextActive
+            ]}>
+              Withdraw
+            </Text>
+          </TouchableOpacity>
 
-        {/* Filter Section */}
-        <View style={styles.filterSection}>
-          <View style={styles.filterHeader}>
-            <Text style={styles.filterTitle}>Recent Transactions</Text>
-            <TouchableOpacity style={styles.filterButton} onPress={handleDateFilter}>
-              <MaterialIcons name="filter-list" size={20} color={COLORS.PRIMARY} />
-              <Text style={styles.filterButtonText}>Filter</Text>
+          <TouchableOpacity style={styles.addPaymentMethod} onPress={handleAddPaymentMethod}>
+            <Text style={styles.addPaymentMethodText}>
+              Add a payment method to receive your earning
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Recent Transactions Section */}
+        <View style={styles.transactionsSection}>
+          <View style={styles.transactionsHeader}>
+            <Text style={styles.transactionsTitle}>Recent Transaction:</Text>
+
+            <TouchableOpacity
+              style={styles.filterButton}
+              onPress={() => setShowDateFilter(true)}
+            >
+              <MaterialIcons name="calendar-today" size={16} color={COLORS.TEXT_SECONDARY} />
+              <Text style={styles.filterButtonText}>Filter Period</Text>
+              <MaterialIcons name="keyboard-arrow-down" size={16} color={COLORS.TEXT_SECONDARY} />
             </TouchableOpacity>
           </View>
 
-          {/* Date Range Display */}
-          <View style={styles.dateRange}>
-            <Text style={styles.dateRangeText}>
-              {firstDate} - {lastDate}
-            </Text>
+          {/* Filter Period Modal */}
+          <FilterPeriodModal
+            visible={showDateFilter}
+            onClose={() => setShowDateFilter(false)}
+            onApplyFilter={handleFilterByDateRange}
+            firstDate={firstDate}
+            lastDate={lastDate}
+            onFirstDateChange={setFirstDate}
+            onLastDateChange={setLastDate}
+          />
+
+          {/* Transaction Categories */}
+          <View style={styles.transactionCategories}>
+            <View style={styles.transactionCategory}>
+              <Text style={styles.categoryLabel}>Transaction ID</Text>
+              <Text style={styles.categoryValue}>-</Text>
+            </View>
+
+            <View style={styles.transactionCategory}>
+              <Text style={styles.categoryLabel}>Date</Text>
+              <Text style={styles.categoryValue}>-</Text>
+            </View>
+
+            <View style={styles.transactionCategory}>
+              <Text style={styles.categoryLabel}>Amount</Text>
+              <Text style={styles.categoryValue}>-</Text>
+            </View>
+
+            <View style={styles.transactionCategory}>
+              <Text style={styles.categoryLabel}>Payment Method</Text>
+              <Text style={styles.categoryValue}>-</Text>
+            </View>
+
+            <View style={styles.transactionCategory}>
+              <Text style={styles.categoryLabel}>Payment Status</Text>
+              <Text style={styles.categoryValue}>-</Text>
+            </View>
           </View>
 
-          {/* Filtered Earnings */}
-          <View style={styles.filteredEarnings}>
-            <Text style={styles.filteredLabel}>Filtered Earnings:</Text>
-            <Text style={styles.filteredAmount}>{filteredEarnings.toLocaleString()} TND</Text>
-          </View>
-        </View>
-
-        {/* Recent Transactions Table */}
-        <View style={styles.transactionsCard}>
-          <Text style={styles.transactionsTitle}>Recent Transactions</Text>
-          
-          <View style={styles.tableHeader}>
-            <Text style={styles.headerDate}>Date</Text>
-            <Text style={styles.headerType}>Type</Text>
-            <Text style={styles.headerAmount}>Amount</Text>
-            <Text style={styles.headerStatus}>Status</Text>
-          </View>
-
-          {/* Sample Transaction Rows */}
-          <View style={styles.tableRow}>
-            <Text style={styles.cellDate}>15/12/2024</Text>
-            <Text style={styles.cellType}>Sale</Text>
-            <Text style={styles.cellAmount}>+25,000</Text>
-            <Text style={styles.cellStatus}>Completed</Text>
-          </View>
-
-          <View style={styles.tableRow}>
-            <Text style={styles.cellDate}>12/12/2024</Text>
-            <Text style={styles.cellType}>Sale</Text>
-            <Text style={styles.cellAmount}>+18,500</Text>
-            <Text style={styles.cellStatus}>Completed</Text>
-          </View>
-
-          <View style={styles.tableRow}>
-            <Text style={styles.cellDate}>10/12/2024</Text>
-            <Text style={styles.cellType}>Sale</Text>
-            <Text style={styles.cellAmount}>+32,000</Text>
-            <Text style={styles.cellStatus}>Completed</Text>
-          </View>
-
-          <View style={styles.tableRow}>
-            <Text style={styles.cellDate}>08/12/2024</Text>
-            <Text style={styles.cellType}>Sale</Text>
-            <Text style={styles.cellAmount}>+15,750</Text>
-            <Text style={styles.cellStatus}>Completed</Text>
-          </View>
-
-          <View style={styles.tableRow}>
-            <Text style={styles.cellDate}>05/12/2024</Text>
-            <Text style={styles.cellType}>Sale</Text>
-            <Text style={styles.cellAmount}>+28,750</Text>
-            <Text style={styles.cellStatus}>Completed</Text>
-          </View>
+          {/* Filtered Transactions */}
+          {filteredTransactions.length > 0 && (
+            <View style={styles.filteredTransactions}>
+              <Text style={styles.filteredTitle}>
+                Transactions from {firstDate} to {lastDate}:
+              </Text>
+              {filteredTransactions.map((transaction) => (
+                <View key={transaction.id} style={styles.transactionItem}>
+                  <View style={styles.transactionRow}>
+                    <Text style={styles.transactionLabel}>ID:</Text>
+                    <Text style={styles.transactionValue}>{transaction.id}</Text>
+                  </View>
+                  <View style={styles.transactionRow}>
+                    <Text style={styles.transactionLabel}>Date:</Text>
+                    <Text style={styles.transactionValue}>{transaction.date}</Text>
+                  </View>
+                  <View style={styles.transactionRow}>
+                    <Text style={styles.transactionLabel}>Amount:</Text>
+                    <Text style={styles.transactionValue}>{transaction.amount}</Text>
+                  </View>
+                  <View style={styles.transactionRow}>
+                    <Text style={styles.transactionLabel}>Method:</Text>
+                    <Text style={styles.transactionValue}>{transaction.method}</Text>
+                  </View>
+                  <View style={styles.transactionRow}>
+                    <Text style={styles.transactionLabel}>Status:</Text>
+                    <Text style={styles.transactionValue}>{transaction.status}</Text>
+                  </View>
+                </View>
+              ))}
+            </View>
+          )}
         </View>
       </ScrollView>
-
-      {/* Date Filter Modal */}
-      <FilterPeriodModal
-        visible={showDateFilter}
-        onApply={handleFilterApply}
-        onCancel={handleFilterCancel}
-        firstDate={firstDate}
-        lastDate={lastDate}
-      />
     </SafeAreaView>
   );
 };
@@ -243,232 +302,254 @@ const styles = StyleSheet.create({
   placeholder: {
     width: 40,
   },
-  earningsCard: {
+  infoSection: {
     backgroundColor: COLORS.WHITE,
     marginHorizontal: 20,
     borderRadius: 12,
     padding: 20,
     marginBottom: 20,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
     shadowOpacity: 0.1,
     shadowRadius: 3.84,
     elevation: 5,
   },
-  earningsHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 20,
-  },
-  earningsText: {
-    marginLeft: 15,
-    flex: 1,
-  },
-  earningsLabel: {
+  infoText: {
     fontSize: 14,
     color: COLORS.TEXT_SECONDARY,
-    marginBottom: 5,
+    textAlign: 'center',
   },
-  earningsAmount: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: COLORS.SUCCESS,
-  },
-  progressSection: {
+  earningsCard: {
+    backgroundColor: '#FFE4E1', // Light peach-to-pink gradient effect
+    marginHorizontal: 20,
+    borderRadius: 16,
+    padding: 20,
     marginBottom: 20,
   },
-  progressHeader: {
+  earningsTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: COLORS.TEXT_PRIMARY,
+    marginBottom: 15,
+  },
+  earningsContent: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 10,
+    marginBottom: 15,
   },
-  progressLabel: {
-    fontSize: 14,
-    color: COLORS.TEXT_SECONDARY,
+  earningsLeft: {
+    flex: 1,
   },
-  progressValue: {
-    fontSize: 14,
+  earningsIllustration: {
+    position: 'relative',
+    alignItems: 'center',
+  },
+  lightbulbIcon: {
+    position: 'absolute',
+    top: -10,
+    right: -10,
+  },
+  coinsContainer: {
+    position: 'absolute',
+    bottom: -10,
+    right: -5,
+    flexDirection: 'row',
+  },
+  earningsRight: {
+    flex: 1,
+    alignItems: 'flex-end',
+  },
+  currencyIllustration: {
+    alignItems: 'center',
+  },
+  earningsAmount: {
+    fontSize: 32,
     fontWeight: 'bold',
-    color: COLORS.PRIMARY,
+    color: '#8B0000', // Dark red color
+    textAlign: 'center',
+    marginBottom: 20,
+  },
+  progressContainer: {
+    marginBottom: 15,
   },
   progressBar: {
     height: 8,
     backgroundColor: COLORS.BORDER_LIGHT,
     borderRadius: 4,
-    marginBottom: 8,
+    marginBottom: 10,
+    overflow: 'hidden',
   },
   progressFill: {
     height: '100%',
     backgroundColor: COLORS.SUCCESS,
     borderRadius: 4,
   },
-  thresholdText: {
-    fontSize: 12,
-    color: COLORS.TEXT_LIGHT,
-    textAlign: 'center',
-  },
-  motivationText: {
+  progressText: {
     fontSize: 14,
     color: COLORS.TEXT_SECONDARY,
     textAlign: 'center',
-    fontStyle: 'italic',
+    marginBottom: 5,
   },
-  withdrawButton: {
-    backgroundColor: COLORS.SUCCESS,
-    marginHorizontal: 20,
-    borderRadius: 8,
-    paddingVertical: 15,
-    flexDirection: 'row',
+  thresholdText: {
+    fontSize: 14,
+    color: COLORS.TEXT_SECONDARY,
+    textAlign: 'center',
+  },
+  motivationLink: {
     alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 20,
   },
-  withdrawButtonDisabled: {
-    backgroundColor: COLORS.BORDER_LIGHT,
+  motivationText: {
+    fontSize: 14,
+    color: COLORS.INFO,
+    textDecorationLine: 'underline',
+    fontWeight: '500',
   },
-  withdrawButtonText: {
-    color: COLORS.WHITE,
-    fontSize: 16,
-    fontWeight: 'bold',
-    marginLeft: 8,
-  },
-  filterSection: {
+  withdrawSection: {
     backgroundColor: COLORS.WHITE,
     marginHorizontal: 20,
     borderRadius: 12,
     padding: 20,
     marginBottom: 20,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
     shadowOpacity: 0.1,
     shadowRadius: 3.84,
     elevation: 5,
   },
-  filterHeader: {
+  withdrawButton: {
+    backgroundColor: COLORS.BORDER_LIGHT,
+    borderRadius: 8,
+    paddingVertical: 15,
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  withdrawButtonActive: {
+    backgroundColor: COLORS.SUCCESS,
+  },
+  withdrawButtonText: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: COLORS.TEXT_SECONDARY,
+  },
+  withdrawButtonTextActive: {
+    color: COLORS.WHITE,
+  },
+  addPaymentMethod: {
+    alignItems: 'center',
+  },
+  addPaymentMethodText: {
+    fontSize: 14,
+    color: COLORS.TEXT_SECONDARY,
+    textAlign: 'center',
+  },
+  transactionsSection: {
+    marginHorizontal: 20,
+  },
+  transactionsHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 15,
   },
-  filterTitle: {
-    fontSize: 16,
+  transactionsTitle: {
+    fontSize: 18,
     fontWeight: 'bold',
     color: COLORS.TEXT_PRIMARY,
   },
   filterButton: {
     flexDirection: 'row',
     alignItems: 'center',
+    backgroundColor: COLORS.WHITE,
     paddingHorizontal: 12,
-    paddingVertical: 6,
-    backgroundColor: COLORS.BACKGROUND_SECONDARY,
+    paddingVertical: 8,
     borderRadius: 6,
+    borderWidth: 1,
+    borderColor: COLORS.BORDER_LIGHT,
   },
   filterButtonText: {
     fontSize: 14,
-    color: COLORS.PRIMARY,
-    marginLeft: 4,
-  },
-  dateRange: {
-    marginBottom: 15,
-  },
-  dateRangeText: {
-    fontSize: 14,
     color: COLORS.TEXT_SECONDARY,
+    marginHorizontal: 6,
   },
-  filteredEarnings: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  filteredLabel: {
-    fontSize: 14,
-    color: COLORS.TEXT_SECONDARY,
-  },
-  filteredAmount: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: COLORS.TEXT_PRIMARY,
-  },
-  transactionsCard: {
+  transactionCategories: {
     backgroundColor: COLORS.WHITE,
-    marginHorizontal: 20,
     borderRadius: 12,
     padding: 20,
+    marginBottom: 15,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
     shadowOpacity: 0.1,
     shadowRadius: 3.84,
     elevation: 5,
   },
-  transactionsTitle: {
+  transactionCategory: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.BORDER_LIGHT,
+  },
+  categoryLabel: {
+    fontSize: 14,
+    color: COLORS.TEXT_PRIMARY,
+    fontWeight: '500',
+  },
+  categoryValue: {
+    fontSize: 14,
+    color: COLORS.TEXT_SECONDARY,
+  },
+  filteredTransactions: {
+    backgroundColor: COLORS.WHITE,
+    borderRadius: 12,
+    padding: 20,
+    marginTop: 10,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 3.84,
+    elevation: 5,
+  },
+  filteredTitle: {
     fontSize: 16,
     fontWeight: 'bold',
     color: COLORS.TEXT_PRIMARY,
     marginBottom: 15,
   },
-  tableHeader: {
-    flexDirection: 'row',
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.BORDER_LIGHT,
+  transactionItem: {
+    borderWidth: 1,
+    borderColor: COLORS.BORDER_LIGHT,
+    borderRadius: 8,
+    padding: 15,
     marginBottom: 10,
   },
-  headerDate: {
-    flex: 2,
-    fontSize: 12,
-    fontWeight: 'bold',
-    color: COLORS.TEXT_SECONDARY,
-  },
-  headerType: {
-    flex: 1,
-    fontSize: 12,
-    fontWeight: 'bold',
-    color: COLORS.TEXT_SECONDARY,
-  },
-  headerAmount: {
-    flex: 1,
-    fontSize: 12,
-    fontWeight: 'bold',
-    color: COLORS.TEXT_SECONDARY,
-    textAlign: 'right',
-  },
-  headerStatus: {
-    flex: 1,
-    fontSize: 12,
-    fontWeight: 'bold',
-    color: COLORS.TEXT_SECONDARY,
-    textAlign: 'right',
-  },
-  tableRow: {
+  transactionRow: {
     flexDirection: 'row',
-    paddingVertical: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.BORDER_LIGHT,
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 4,
   },
-  cellDate: {
-    flex: 2,
-    fontSize: 12,
+  transactionLabel: {
+    fontSize: 14,
     color: COLORS.TEXT_PRIMARY,
+    fontWeight: '500',
   },
-  cellType: {
-    flex: 1,
-    fontSize: 12,
-    color: COLORS.TEXT_PRIMARY,
-  },
-  cellAmount: {
-    flex: 1,
-    fontSize: 12,
-    color: COLORS.SUCCESS,
-    fontWeight: 'bold',
-    textAlign: 'right',
-  },
-  cellStatus: {
-    flex: 1,
-    fontSize: 12,
-    color: COLORS.SUCCESS,
-    fontWeight: 'bold',
-    textAlign: 'right',
+  transactionValue: {
+    fontSize: 14,
+    color: COLORS.TEXT_SECONDARY,
   },
 });
 
