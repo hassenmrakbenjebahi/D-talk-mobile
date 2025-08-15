@@ -13,3 +13,4 @@ export { default as ProductCard } from './ProductCard';
 export { default as FilterPeriodModal } from './FilterPeriodModal';
 export { default as PaymentIssueCard } from './PaymentIssueCard';
 export { default as RejectedDesignCard } from './RejectedDesignCard';
+export { default as NotificationItem } from './NotificationItem';
