@@ -7,6 +7,7 @@ import {
   SafeAreaView,
   ScrollView,
   Alert,
+  ActivityIndicator,
 } from 'react-native';
 import {
   FormSection,
@@ -19,6 +20,9 @@ import {
   CustomDatePicker,
 } from '../../components';
 import { COLORS } from '../../constants';
+import { authService } from '../../services';
+import { validateEmail, validatePhone, validatePassword, handleApiError, testNetworkConnection } from '../../utils';
+import { getCountryCode } from '../../utils/countryStates';
 
 const SignUpDesigner = ({ navigation }) => {
   // Profile Info State
@@ -37,6 +41,7 @@ const SignUpDesigner = ({ navigation }) => {
   const [phoneNumber, setPhoneNumber] = useState('');
   const [country, setCountry] = useState('');
   const [state, setState] = useState('');
+  const [address, setAddress] = useState('');
 
   // Social State
   const [socialMediaLink, setSocialMediaLink] = useState('');
@@ -45,48 +50,175 @@ const SignUpDesigner = ({ navigation }) => {
   // Terms and Conditions State
   const [acceptTerms, setAcceptTerms] = useState(false);
 
+  // Loading State
+  const [isLoading, setIsLoading] = useState(false);
+
   const handleBack = () => {
     navigation.goBack();
   };
 
-  const handleCreateAccount = () => {
-    // Validate all required fields
-    if (!firstName || !lastName || !dateOfBirth || !email || !password || 
-        !confirmPassword || !phoneNumber || !country || !state || !acceptTerms) {
-      Alert.alert('Error', 'Please fill in all required fields and accept terms & conditions');
-      return;
+  const validateForm = () => {
+    // Required fields validation
+    if (!firstName.trim()) {
+      Alert.alert('Error', 'First name is required');
+      return false;
+    }
+    if (!lastName.trim()) {
+      Alert.alert('Error', 'Last name is required');
+      return false;
+    }
+    if (!email.trim()) {
+      Alert.alert('Error', 'Email is required');
+      return false;
+    }
+    if (!password) {
+      Alert.alert('Error', 'Password is required');
+      return false;
+    }
+    if (!confirmPassword) {
+      Alert.alert('Error', 'Please confirm your password');
+      return false;
+    }
+    if (!phoneNumber.trim()) {
+      Alert.alert('Error', 'Phone number is required');
+      return false;
+    }
+    if (!country.trim()) {
+      Alert.alert('Error', 'Country is required');
+      return false;
+    }
+    if (!address.trim()) {
+      Alert.alert('Error', 'Address is required');
+      return false;
+    }
+    if (!acceptTerms) {
+      Alert.alert('Error', 'Please accept terms & conditions');
+      return false;
+    }
+
+    // Email validation
+    if (!validateEmail(email)) {
+      Alert.alert('Error', 'Please enter a valid email address');
+      return false;
+    }
+
+    // Password validation
+    if (!validatePassword(password)) {
+      Alert.alert('Error', 'Password must be at least 8 characters long');
+      return false;
     }
 
     if (password !== confirmPassword) {
       Alert.alert('Error', 'Passwords do not match');
-      return;
+      return false;
     }
 
-    if (password.length < 6) {
-      Alert.alert('Error', 'Password must be at least 6 characters long');
-      return;
+    // Phone validation
+    if (!validatePhone(phoneNumber)) {
+      Alert.alert('Error', 'Please enter a valid phone number');
+      return false;
     }
 
-    // Handle account creation logic here
-    console.log('Creating designer account with:', {
-      firstName,
-      lastName,
-      dateOfBirth,
-      email,
-      password,
-      phoneNumber,
-      country,
-      state,
-      socialMediaLink,
-      portfolioLink
-    });
+    return true;
+  };
 
-    Alert.alert('Success', 'Designer account created successfully!', [
-      {
-        text: 'OK',
-        onPress: () => navigation.navigate('Login')
+  const formatDateForAPI = (dateString) => {
+    if (!dateString) return null;
+    
+    try {
+      // Parse the date string (assuming it's in DD/MM/YYYY format from CustomDatePicker)
+      const parts = dateString.split('/');
+      if (parts.length === 3) {
+        const day = parseInt(parts[0], 10);
+        const month = parseInt(parts[1], 10);
+        const year = parseInt(parts[2], 10);
+        
+        // Validate the date
+        const date = new Date(year, month - 1, day);
+        if (isNaN(date.getTime())) {
+          console.warn('Invalid date format:', dateString);
+          return null;
+        }
+        
+        // Format as YYYY-MM-DD
+        const formattedDay = day.toString().padStart(2, '0');
+        const formattedMonth = month.toString().padStart(2, '0');
+        const formattedYear = year.toString();
+        
+        return `${formattedYear}-${formattedMonth}-${formattedDay}`;
       }
-    ]);
+    } catch (error) {
+      console.error('Error formatting date:', error);
+    }
+    
+    return null;
+  };
+
+  const handleCreateAccount = async () => {
+    if (!validateForm()) {
+      return;
+    }
+
+    setIsLoading(true);
+
+    try {
+      // Test network connection first
+      console.log('🔍 Testing network connection...');
+      const isConnected = await testNetworkConnection();
+      
+      if (!isConnected) {
+        Alert.alert(
+          'Connection Error', 
+          'Cannot connect to the server. Please check:\n\n1. Your backend server is running on http://localhost:8089\n2. Your internet connection\n3. Try using 10.0.2.2 instead of localhost if using Android emulator',
+          [{ text: 'OK' }]
+        );
+        return;
+      }
+
+      // Prepare form data for API
+      const countryCode = getCountryCode(country);
+      const formData = {
+        name: firstName.trim(),
+        lastName: lastName.trim(),
+        adress: address.trim(),
+        email: email.trim().toLowerCase(),
+        password: password,
+        country: country.trim(),
+        countryCode: countryCode,
+        phone: phoneNumber.trim(),
+        instagramUrl: socialMediaLink.trim() || '',
+        portfolioUrl: portfolioLink.trim() || '',
+        dateOfBirth: formatDateForAPI(dateOfBirth),
+      };
+
+      console.log('📤 Sending signup request with data:', formData);
+      console.log('📅 Date of birth (original):', dateOfBirth);
+      console.log('📅 Date of birth (formatted):', formData.dateOfBirth);
+
+      // Call the API
+      const response = await authService.signupDesigner(formData);
+
+      console.log('✅ Signup response:', response);
+
+      Alert.alert(
+        'Account Created', 
+        'Account created successfully! Please check your email for verification.',
+        [
+          {
+            text: 'OK',
+            onPress: () => navigation.navigate('Login')
+          }
+        ]
+      );
+
+    } catch (error) {
+      console.error('❌ Signup error:', error);
+      
+      const errorMessage = handleApiError(error);
+      Alert.alert('Error', errorMessage);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleLogin = () => {
@@ -113,6 +245,11 @@ const SignUpDesigner = ({ navigation }) => {
     setState(stateName);
   };
 
+  const handleDateChange = (date) => {
+    console.log('📅 Date selected:', date);
+    setDateOfBirth(date);
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
@@ -125,19 +262,17 @@ const SignUpDesigner = ({ navigation }) => {
           <View style={styles.placeholder} />
         </View>
 
-        
-
         {/* Profile Info Section */}
         <FormSection title="Profile Info">
           <FormInput
-            placeholder="First name"
+            placeholder="First name *"
             value={firstName}
             onChangeText={setFirstName}
             autoCapitalize="words"
           />
 
           <FormInput
-            placeholder="Last name"
+            placeholder="Last name *"
             value={lastName}
             onChangeText={setLastName}
             autoCapitalize="words"
@@ -145,15 +280,15 @@ const SignUpDesigner = ({ navigation }) => {
 
           <CustomDatePicker
             value={dateOfBirth}
-            onDateChange={setDateOfBirth}
-            placeholder="DD/MM/YYYY"
+            onDateChange={handleDateChange}
+            placeholder="Date of birth (Optional)"
           />
         </FormSection>
 
         {/* Email & Password Section */}
         <FormSection title="Email & Password">
           <FormInput
-            placeholder="Email"
+            placeholder="Email *"
             value={email}
             onChangeText={setEmail}
             keyboardType="email-address"
@@ -161,7 +296,7 @@ const SignUpDesigner = ({ navigation }) => {
           />
 
           <PasswordInput
-            placeholder="Password"
+            placeholder="Password * (min 8 characters)"
             value={password}
             onChangeText={setPassword}
             showPassword={showPassword}
@@ -169,7 +304,7 @@ const SignUpDesigner = ({ navigation }) => {
           />
 
           <PasswordInput
-            placeholder="Confirm Password"
+            placeholder="Confirm Password *"
             value={confirmPassword}
             onChangeText={setConfirmPassword}
             showPassword={showConfirmPassword}
@@ -180,20 +315,27 @@ const SignUpDesigner = ({ navigation }) => {
         {/* Address & Contact Section */}
         <FormSection title="Address & Contact">
           <FormInput
-            placeholder="Phone number"
+            placeholder="Address *"
+            value={address}
+            onChangeText={setAddress}
+            autoCapitalize="words"
+          />
+
+          <FormInput
+            placeholder="Phone number *"
             value={phoneNumber}
             onChangeText={setPhoneNumber}
             keyboardType="phone-pad"
           />
 
           <CountryPicker
-            placeholder="Country"
+            placeholder="Country *"
             value={country}
             onSelect={handleCountrySelect}
           />
 
           <StatePicker
-            placeholder="State"
+            placeholder="State (Optional)"
             value={state}
             selectedCountry={country}
             onSelect={handleStateSelect}
@@ -203,14 +345,14 @@ const SignUpDesigner = ({ navigation }) => {
         {/* Social Section */}
         <FormSection title="Social">
           <FormInput
-            placeholder="Social media link (Recommended)"
+            placeholder="Instagram URL (Optional)"
             value={socialMediaLink}
             onChangeText={setSocialMediaLink}
             autoCapitalize="none"
           />
 
           <FormInput
-            placeholder="Portfolio link (Optional)"
+            placeholder="Portfolio URL (Optional)"
             value={portfolioLink}
             onChangeText={setPortfolioLink}
             autoCapitalize="none"
@@ -243,8 +385,19 @@ const SignUpDesigner = ({ navigation }) => {
         </View>
 
         {/* Create Account Button */}
-        <TouchableOpacity style={styles.createAccountButton} onPress={handleCreateAccount}>
-          <Text style={styles.createAccountButtonText}>CREATE ACCOUNT</Text>
+        <TouchableOpacity 
+          style={[
+            styles.createAccountButton, 
+            isLoading && styles.createAccountButtonDisabled
+          ]} 
+          onPress={handleCreateAccount}
+          disabled={isLoading}
+        >
+          {isLoading ? (
+            <ActivityIndicator color="#fff" size="small" />
+          ) : (
+            <Text style={styles.createAccountButtonText}>CREATE ACCOUNT</Text>
+          )}
         </TouchableOpacity>
 
         {/* Login Link */}
@@ -331,6 +484,9 @@ const styles = StyleSheet.create({
     marginHorizontal: 20,
     alignItems: 'center',
     marginBottom: 20,
+  },
+  createAccountButtonDisabled: {
+    backgroundColor: '#ccc',
   },
   createAccountButtonText: {
     color: '#fff',

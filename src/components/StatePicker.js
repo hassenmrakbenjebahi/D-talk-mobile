@@ -1,39 +1,75 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Modal, FlatList, TextInput } from 'react-native';
-import { getStatesForCountry } from '../utils/countryStates';
+import { getStatesForCountry, searchStates, hasStates, getISOCountryCode } from '../utils/countryStates';
 
 const StatePickerComponent = ({ 
   value, 
   onSelect, 
   selectedCountry,
   placeholder = "Select State/Province",
-  style = {}
+  style = {},
+  disabled = false
 }) => {
   const [isVisible, setIsVisible] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [states, setStates] = useState([]);
+  const [filteredStates, setFilteredStates] = useState([]);
+  const [isLoading, setIsLoading] = useState(false);
 
-  // Get states based on selected country
-  const getAvailableStates = () => {
-    if (!selectedCountry) {
-      return [];
+  // Load states when selected country changes
+  useEffect(() => {
+    if (selectedCountry) {
+      loadStates();
+    } else {
+      setStates([]);
+      setFilteredStates([]);
     }
-    return getStatesForCountry(selectedCountry);
+  }, [selectedCountry]);
+
+  // Filter states when search query changes
+  useEffect(() => {
+    if (searchQuery.trim()) {
+      const countryIsoCode = getISOCountryCode(selectedCountry);
+      const filtered = searchStates(searchQuery, countryIsoCode);
+      setFilteredStates(filtered);
+    } else {
+      setFilteredStates(states);
+    }
+  }, [searchQuery, states, selectedCountry]);
+
+  const loadStates = async () => {
+    if (!selectedCountry) return;
+    
+    setIsLoading(true);
+    try {
+      const countryIsoCode = getISOCountryCode(selectedCountry);
+      const countryStates = getStatesForCountry(countryIsoCode);
+      
+      // Sort states alphabetically
+      countryStates.sort((a, b) => a.name.localeCompare(b.name));
+      
+      setStates(countryStates);
+      setFilteredStates(countryStates);
+    } catch (error) {
+      console.error('Error loading states:', error);
+      setStates([]);
+      setFilteredStates([]);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const states = getAvailableStates();
-
-  const filteredStates = states.filter(state =>
-    state.toLowerCase().includes(searchQuery.toLowerCase())
-  );
-
   const handleSelect = (state) => {
-    onSelect(state);
+    onSelect(state.name);
     setIsVisible(false);
     setSearchQuery('');
   };
 
   const handleOpen = () => {
-    setIsVisible(true);
+    if (!disabled && selectedCountry && hasStates(getISOCountryCode(selectedCountry))) {
+      setIsVisible(true);
+      setSearchQuery('');
+    }
   };
 
   const handleClose = () => {
@@ -45,10 +81,69 @@ const StatePickerComponent = ({
     if (!selectedCountry) {
       return "Select a country first";
     }
+    if (!hasStates(getISOCountryCode(selectedCountry))) {
+      return "No states/provinces for this country";
+    }
     return placeholder;
   };
 
-  const isDisabled = !selectedCountry;
+  const isDisabled = disabled || !selectedCountry || !hasStates(getISOCountryCode(selectedCountry));
+
+  const renderStateItem = ({ item }) => (
+    <TouchableOpacity
+      style={[styles.stateItem, value === item.name && styles.selectedStateItem]}
+      onPress={() => handleSelect(item)}
+    >
+      <View style={styles.stateInfo}>
+        <Text style={[styles.stateName, value === item.name && styles.selectedStateName]}>
+          {item.name}
+        </Text>
+        <Text style={styles.stateCode}>
+          {item.isoCode}
+        </Text>
+      </View>
+      {value === item.name && (
+        <Text style={styles.checkmark}>✓</Text>
+      )}
+    </TouchableOpacity>
+  );
+
+  const renderHeader = () => (
+    <View style={styles.modalHeader}>
+      <Text style={styles.modalTitle}>
+        Select State/Province {selectedCountry && `(${selectedCountry})`}
+      </Text>
+      <TouchableOpacity onPress={handleClose} style={styles.closeButton}>
+        <Text style={styles.closeButtonText}>✕</Text>
+      </TouchableOpacity>
+    </View>
+  );
+
+  const renderSearchBar = () => (
+    <TextInput
+      style={styles.searchInput}
+      placeholder="Search states/provinces..."
+      value={searchQuery}
+      onChangeText={setSearchQuery}
+      autoCapitalize="none"
+      autoCorrect={false}
+      clearButtonMode="while-editing"
+    />
+  );
+
+  const renderEmptyState = () => (
+    <View style={styles.emptyState}>
+      <Text style={styles.emptyStateText}>
+        {searchQuery ? 'No states found matching your search' : 'No states available for this country'}
+      </Text>
+    </View>
+  );
+
+  const renderLoadingState = () => (
+    <View style={styles.loadingContainer}>
+      <Text style={styles.loadingText}>Loading states...</Text>
+    </View>
+  );
 
   return (
     <View style={[styles.container, style]}>
@@ -75,34 +170,25 @@ const StatePickerComponent = ({
       >
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Select State/Province</Text>
-              <TouchableOpacity onPress={handleClose} style={styles.closeButton}>
-                <Text style={styles.closeButtonText}>✕</Text>
-              </TouchableOpacity>
-            </View>
-
-            <TextInput
-              style={styles.searchInput}
-              placeholder="Search states/provinces..."
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-              autoCapitalize="none"
-            />
-
-            <FlatList
-              data={filteredStates}
-              keyExtractor={(item) => item}
-              renderItem={({ item }) => (
-                <TouchableOpacity
-                  style={styles.stateItem}
-                  onPress={() => handleSelect(item)}
-                >
-                  <Text style={styles.stateText}>{item}</Text>
-                </TouchableOpacity>
-              )}
-              style={styles.stateList}
-            />
+            {renderHeader()}
+            {renderSearchBar()}
+            
+            {isLoading ? (
+              renderLoadingState()
+            ) : filteredStates.length === 0 ? (
+              renderEmptyState()
+            ) : (
+              <FlatList
+                data={filteredStates}
+                keyExtractor={(item) => item.isoCode}
+                renderItem={renderStateItem}
+                style={styles.stateList}
+                showsVerticalScrollIndicator={false}
+                initialNumToRender={20}
+                maxToRenderPerBatch={20}
+                windowSize={10}
+              />
+            )}
           </View>
         </View>
       </Modal>
@@ -142,6 +228,15 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#666',
   },
+  disabledContainer: {
+    opacity: 0.6,
+  },
+  disabledInput: {
+    backgroundColor: '#f0f0f0',
+  },
+  disabledText: {
+    color: '#999',
+  },
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
@@ -167,16 +262,20 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: 'bold',
     color: '#333',
+    flex: 1,
   },
   closeButton: {
     width: 30,
     height: 30,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: '#f0f0f0',
+    borderRadius: 15,
   },
   closeButtonText: {
-    fontSize: 18,
+    fontSize: 16,
     color: '#666',
+    fontWeight: 'bold',
   },
   searchInput: {
     backgroundColor: '#f8f9fa',
@@ -193,23 +292,57 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   stateItem: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
     paddingHorizontal: 20,
     paddingVertical: 15,
     borderBottomWidth: 1,
     borderBottomColor: '#f0f0f0',
   },
-  stateText: {
+  selectedStateItem: {
+    backgroundColor: '#f0f8ff',
+  },
+  stateInfo: {
+    flex: 1,
+  },
+  stateName: {
     fontSize: 16,
     color: '#333',
+    fontWeight: '500',
   },
-  disabledContainer: {
-    opacity: 0.6,
+  selectedStateName: {
+    color: '#007AFF',
   },
-  disabledInput: {
-    backgroundColor: '#f0f0f0',
+  stateCode: {
+    fontSize: 14,
+    color: '#666',
+    marginTop: 2,
   },
-  disabledText: {
+  checkmark: {
+    fontSize: 18,
+    color: '#007AFF',
+    fontWeight: 'bold',
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  loadingText: {
+    fontSize: 16,
+    color: '#666',
+  },
+  emptyState: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+  },
+  emptyStateText: {
+    fontSize: 16,
     color: '#999',
+    textAlign: 'center',
   },
 });
 

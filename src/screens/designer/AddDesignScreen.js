@@ -9,10 +9,13 @@ import {
   Image,
   Alert,
   Platform,
+  ActivityIndicator,
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
+import { designerService } from '../../services';
+import { handleApiError } from '../../utils';
 
 const AddDesignScreen = ({ navigation }) => {
   const [formData, setFormData] = useState({
@@ -27,6 +30,7 @@ const AddDesignScreen = ({ navigation }) => {
   const [originFile, setOriginFile] = useState(null);
   const [newTag, setNewTag] = useState('');
   const [newFieldTitle, setNewFieldTitle] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
 
   const pickImage = async () => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -97,32 +101,63 @@ const AddDesignScreen = ({ navigation }) => {
     });
   };
 
-  const handleSubmit = () => {
+  const validateForm = () => {
     if (!formData.name.trim()) {
       Alert.alert('Error', 'Design name is required');
-      return;
+      return false;
     }
     
     if (!imageFile) {
       Alert.alert('Error', 'Please upload a design image');
-      return;
+      return false;
     }
 
     if (!formData.price || parseFloat(formData.price) <= 0) {
       Alert.alert('Error', 'Please enter a valid price');
+      return false;
+    }
+
+    return true;
+  };
+
+  const handleSubmit = async () => {
+    if (!validateForm()) {
       return;
     }
 
-    // Here you would typically send the data to your backend
-    console.log('Form Data:', formData);
-    console.log('Image File:', imageFile);
-    console.log('Origin File:', originFile);
-    
-    Alert.alert(
-      'Success', 
-      'Design submitted successfully!',
-      [{ text: 'OK', onPress: () => navigation.navigate('MyDesignsScreen') }]
-    );
+    setIsLoading(true);
+
+    try {
+      // Prepare design data for API
+      const designData = {
+        name: formData.name.trim(),
+        description: formData.description.trim(),
+        price: parseFloat(formData.price),
+        tagNames: formData.tagNames,
+        fieldTitles: formData.fieldTitles,
+        imageFile: imageFile,
+        originFile: originFile,
+      };
+
+      // Call the API
+      const response = await designerService.addDesign(designData);
+
+      console.log('Design submission response:', response);
+
+      Alert.alert(
+        'Success', 
+        'Design submitted successfully!',
+        [{ text: 'OK', onPress: () => navigation.navigate('MyDesignsScreen') }]
+      );
+
+    } catch (error) {
+      console.error('Design submission error:', error);
+      
+      const errorMessage = handleApiError(error);
+      Alert.alert('Error', errorMessage);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const renderTag = (tag, index) => (
@@ -155,10 +190,18 @@ const AddDesignScreen = ({ navigation }) => {
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Add New Design</Text>
         <TouchableOpacity 
-          style={styles.submitButton}
+          style={[
+            styles.submitButton,
+            isLoading && styles.submitButtonDisabled
+          ]}
           onPress={handleSubmit}
+          disabled={isLoading}
         >
-          <Text style={styles.submitButtonText}>Submit</Text>
+          {isLoading ? (
+            <ActivityIndicator color="#fff" size="small" />
+          ) : (
+            <Text style={styles.submitButtonText}>Submit</Text>
+          )}
         </TouchableOpacity>
       </View>
 
@@ -320,6 +363,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 20,
+    minWidth: 80,
+    alignItems: 'center',
+  },
+  submitButtonDisabled: {
+    backgroundColor: '#ccc',
   },
   submitButtonText: {
     color: '#fff',

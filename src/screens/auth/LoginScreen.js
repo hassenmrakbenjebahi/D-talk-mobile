@@ -8,19 +8,82 @@ import {
   StyleSheet,
   SafeAreaView,
   ScrollView,
+  Alert,
+  ActivityIndicator,
 } from 'react-native';
 import { COLORS } from '../../constants';
+import { authService } from '../../services';
+import { validateEmail, validatePassword, handleApiError } from '../../utils';
 
 const LoginScreen = ({ navigation }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handleLogin = () => {
-    // Handle login logic here
-    console.log('Login pressed');
-    // Navigate to Fashion Designer screen
-    navigation.navigate('FashionDesignerDashboard');
+  const validateForm = () => {
+    if (!email.trim()) {
+      Alert.alert('Error', 'Email is required');
+      return false;
+    }
+    
+    if (!password) {
+      Alert.alert('Error', 'Password is required');
+      return false;
+    }
+
+    if (!validateEmail(email)) {
+      Alert.alert('Error', 'Please enter a valid email address');
+      return false;
+    }
+
+    if (!validatePassword(password)) {
+      Alert.alert('Error', 'Password must be at least 8 characters long');
+      return false;
+    }
+
+    return true;
+  };
+
+  const handleLogin = async () => {
+    if (!validateForm()) {
+      return;
+    }
+
+    setIsLoading(true);
+
+    try {
+      const credentials = {
+        email: email.trim().toLowerCase(),
+        password: password,
+      };
+
+      const response = await authService.login(credentials);
+
+      console.log('Login response:', response);
+
+      // Store user data and token (you might want to use AsyncStorage or secure storage)
+      // For now, we'll just navigate to the dashboard
+      
+      Alert.alert(
+        'Success', 
+        'Login successful!',
+        [
+          {
+            text: 'OK',
+            onPress: () => navigation.navigate('DashboardDesigner')
+          }
+        ]
+      );
+
+    } catch (error) {
+      console.error('Login error:', error);
+      
+      const errorMessage = handleApiError(error);
+      Alert.alert('Error', errorMessage);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleForgotPassword = () => {
@@ -69,25 +132,28 @@ const LoginScreen = ({ navigation }) => {
         <View style={styles.formSection}>
           <TextInput
             style={styles.input}
-            placeholder="Email"
+            placeholder="Email *"
             value={email}
             onChangeText={setEmail}
             keyboardType="email-address"
             autoCapitalize="none"
+            editable={!isLoading}
           />
 
           <View style={styles.passwordContainer}>
             <TextInput
               style={styles.passwordInput}
-              placeholder="Password"
+              placeholder="Password *"
               value={password}
               onChangeText={setPassword}
               secureTextEntry={!showPassword}
               autoCapitalize="none"
+              editable={!isLoading}
             />
             <TouchableOpacity
               style={styles.eyeIcon}
               onPress={() => setShowPassword(!showPassword)}
+              disabled={isLoading}
             >
               <Text style={styles.eyeIconText}>
                 {showPassword ? '👁️' : '👁️‍🗨️'}
@@ -98,12 +164,24 @@ const LoginScreen = ({ navigation }) => {
           <TouchableOpacity
             style={styles.forgotPassword}
             onPress={handleForgotPassword}
+            disabled={isLoading}
           >
             <Text style={styles.forgotPasswordText}>Forgot password {'>'}</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.loginButton} onPress={handleLogin}>
-            <Text style={styles.loginButtonText}>LOGIN</Text>
+          <TouchableOpacity 
+            style={[
+              styles.loginButton,
+              isLoading && styles.loginButtonDisabled
+            ]} 
+            onPress={handleLogin}
+            disabled={isLoading}
+          >
+            {isLoading ? (
+              <ActivityIndicator color="#fff" size="small" />
+            ) : (
+              <Text style={styles.loginButtonText}>LOGIN</Text>
+            )}
           </TouchableOpacity>
 
           {/* Signup Options */}
@@ -113,6 +191,7 @@ const LoginScreen = ({ navigation }) => {
             <TouchableOpacity 
               style={styles.designerSignupButton} 
               onPress={handleDesignerSignup}
+              disabled={isLoading}
             >
               <Text style={styles.designerSignupText}>Sign up as Designer</Text>
             </TouchableOpacity>
@@ -120,6 +199,7 @@ const LoginScreen = ({ navigation }) => {
             <TouchableOpacity 
               style={styles.fashionDesignerSignupButton} 
               onPress={handleFashionDesignerSignup}
+              disabled={isLoading}
             >
               <Text style={styles.fashionDesignerSignupText}>Sign up as Fashion Designer</Text>
             </TouchableOpacity>
@@ -229,6 +309,9 @@ const styles = StyleSheet.create({
     paddingVertical: 15,
     alignItems: 'center',
     marginBottom: 20,
+  },
+  loginButtonDisabled: {
+    backgroundColor: '#ccc',
   },
   loginButtonText: {
     color: '#fff',

@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+
 // Color constants
 export const COLORS = {
   // Primary colors
@@ -30,6 +32,54 @@ export const COLORS = {
   ERROR: '#DC3545',
   WARNING: '#FFC107',
   INFO: '#17A2B8',
+};
+
+// Environment detection
+const isAndroidEmulator = () => {
+  // This is a simple check - you might want to implement more sophisticated detection
+  return Platform.OS === 'android' && __DEV__;
+};
+
+const isIOSSimulator = () => {
+  // iOS simulator can use localhost
+  return Platform.OS === 'ios' && __DEV__;
+};
+
+// API Configuration
+export const API_CONFIG = {
+  // Use the working IP address for all platforms
+  BASE_URL: 'http://192.168.178.88:8089/api/v1',
+  TIMEOUT: 30000, // 30 seconds
+  HEADERS: {
+    'Content-Type': 'application/json',
+    'Accept': 'application/json',
+  },
+};
+
+// Log the current API configuration for debugging
+console.log('🔧 API Configuration:', {
+  BASE_URL: API_CONFIG.BASE_URL,
+  TIMEOUT: API_CONFIG.TIMEOUT,
+  PLATFORM: Platform.OS,
+  IS_DEV: __DEV__,
+  IS_ANDROID_EMULATOR: isAndroidEmulator(),
+  IS_IOS_SIMULATOR: isIOSSimulator(),
+});
+
+// API Endpoints
+export const API_ENDPOINTS = {
+  AUTH: {
+    SIGNUP_DESIGNER: '/auth/signup-designer',
+    LOGIN: '/auth/login',
+    FORGOT_PASSWORD: '/auth/forgot-password',
+    RESET_PASSWORD: '/auth/reset-password',
+  },
+  DESIGNER: {
+    DESIGNS: '/designer/designs',
+    ADD_DESIGN: '/designer/designs',
+    EARNINGS: '/designer/earnings',
+    WITHDRAW: '/designer/withdraw',
+  },
 };
 
 // Export constants here

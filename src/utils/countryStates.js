@@ -1,74 +1,274 @@
-// Country-State mapping for filtering states based on selected country
-export const countryStates = {
-  'United States': [
-    'Alabama', 'Alaska', 'Arizona', 'Arkansas', 'California', 'Colorado', 'Connecticut',
-    'Delaware', 'Florida', 'Georgia', 'Hawaii', 'Idaho', 'Illinois', 'Indiana',
-    'Iowa', 'Kansas', 'Kentucky', 'Louisiana', 'Maine', 'Maryland', 'Massachusetts',
-    'Michigan', 'Minnesota', 'Mississippi', 'Missouri', 'Montana', 'Nebraska',
-    'Nevada', 'New Hampshire', 'New Jersey', 'New Mexico', 'New York', 'North Carolina',
-    'North Dakota', 'Ohio', 'Oklahoma', 'Oregon', 'Pennsylvania', 'Rhode Island',
-    'South Carolina', 'South Dakota', 'Tennessee', 'Texas', 'Utah', 'Vermont',
-    'Virginia', 'Washington', 'West Virginia', 'Wisconsin', 'Wyoming'
-  ],
-  'Canada': [
-    'Alberta', 'British Columbia', 'Manitoba', 'New Brunswick', 'Newfoundland and Labrador',
-    'Nova Scotia', 'Ontario', 'Prince Edward Island', 'Quebec', 'Saskatchewan',
-    'Northwest Territories', 'Nunavut', 'Yukon'
-  ],
-  'United Kingdom': [
-    'England', 'Scotland', 'Wales', 'Northern Ireland'
-  ],
-  'Australia': [
-    'New South Wales', 'Victoria', 'Queensland', 'Western Australia', 'South Australia',
-    'Tasmania', 'Australian Capital Territory', 'Northern Territory'
-  ],
-  'Germany': [
-    'Baden-Württemberg', 'Bavaria', 'Berlin', 'Brandenburg', 'Bremen', 'Hamburg',
-    'Hesse', 'Lower Saxony', 'Mecklenburg-Vorpommern', 'North Rhine-Westphalia',
-    'Rhineland-Palatinate', 'Saarland', 'Saxony', 'Saxony-Anhalt', 'Schleswig-Holstein',
-    'Thuringia'
-  ],
-  'France': [
-    'Auvergne-Rhône-Alpes', 'Bourgogne-Franche-Comté', 'Bretagne', 'Centre-Val de Loire',
-    'Corse', 'Grand Est', 'Hauts-de-France', 'Île-de-France', 'Normandie',
-    'Nouvelle-Aquitaine', 'Occitanie', 'Pays de la Loire', 'Provence-Alpes-Côte d\'Azur'
-  ],
-  'Italy': [
-    'Abruzzo', 'Basilicata', 'Calabria', 'Campania', 'Emilia-Romagna', 'Friuli-Venezia Giulia',
-    'Lazio', 'Liguria', 'Lombardia', 'Marche', 'Molise', 'Piemonte', 'Puglia',
-    'Sardegna', 'Sicilia', 'Toscana', 'Trentino-Alto Adige', 'Umbria', 'Valle d\'Aosta',
-    'Veneto'
-  ],
-  'Spain': [
-    'Andalucía', 'Aragón', 'Asturias', 'Cantabria', 'Castilla-La Mancha', 'Castilla y León',
-    'Cataluña', 'Extremadura', 'Galicia', 'Islas Baleares', 'Islas Canarias', 'La Rioja',
-    'Madrid', 'Murcia', 'Navarra', 'País Vasco', 'Valencia'
-  ],
-  'Japan': [
-    'Hokkaido', 'Tohoku', 'Kanto', 'Chubu', 'Kansai', 'Chugoku', 'Shikoku', 'Kyushu'
-  ],
-  'India': [
-    'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Goa',
-    'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jharkhand', 'Karnataka', 'Kerala',
-    'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram', 'Nagaland',
-    'Odisha', 'Punjab', 'Rajasthan', 'Sikkim', 'Tamil Nadu', 'Telangana', 'Tripura',
-    'Uttar Pradesh', 'Uttarakhand', 'West Bengal'
-  ],
-  'Brazil': [
-    'Acre', 'Alagoas', 'Amapá', 'Amazonas', 'Bahia', 'Ceará', 'Distrito Federal',
-    'Espírito Santo', 'Goiás', 'Maranhão', 'Mato Grosso', 'Mato Grosso do Sul',
-    'Minas Gerais', 'Pará', 'Paraíba', 'Paraná', 'Pernambuco', 'Piauí', 'Rio de Janeiro',
-    'Rio Grande do Norte', 'Rio Grande do Sul', 'Rondônia', 'Roraima', 'Santa Catarina',
-    'São Paulo', 'Sergipe', 'Tocantins'
-  ]
+// Professional Country, State, and City Management
+// Using country-state-city library for comprehensive global data
+
+import { Country, State, City } from 'country-state-city';
+
+// Get all countries with their information
+export const getAllCountries = () => {
+  try {
+    return Country.getAllCountries().map(country => ({
+      name: country.name,
+      isoCode: country.isoCode,
+      phoneCode: country.phoneCode,
+      flag: country.flag,
+      currency: country.currency,
+      latitude: country.latitude,
+      longitude: country.longitude
+    }));
+  } catch (error) {
+    console.error('Error fetching countries:', error);
+    return [];
+  }
 };
 
-// Get states for a specific country
-export const getStatesForCountry = (countryName) => {
-  return countryStates[countryName] || [];
+// Get states/provinces for a specific country by ISO code
+export const getStatesForCountry = (countryIsoCode) => {
+  try {
+    return State.getStatesOfCountry(countryIsoCode).map(state => ({
+      name: state.name,
+      isoCode: state.isoCode,
+      countryCode: state.countryCode,
+      latitude: state.latitude,
+      longitude: state.longitude
+    }));
+  } catch (error) {
+    console.error('Error fetching states for country:', countryIsoCode, error);
+    return [];
+  }
 };
 
-// Get all available countries
-export const getAvailableCountries = () => {
-  return Object.keys(countryStates);
-}; 
+// Get cities for a specific state by country and state ISO codes
+export const getCitiesForState = (countryIsoCode, stateIsoCode) => {
+  try {
+    return City.getCitiesOfState(countryIsoCode, stateIsoCode).map(city => ({
+      name: city.name,
+      stateCode: city.stateCode,
+      countryCode: city.countryCode,
+      latitude: city.latitude,
+      longitude: city.longitude
+    }));
+  } catch (error) {
+    console.error('Error fetching cities for state:', countryIsoCode, stateIsoCode, error);
+    return [];
+  }
+};
+
+// Get all cities for a country
+export const getAllCitiesForCountry = (countryIsoCode) => {
+  try {
+    return City.getCitiesOfCountry(countryIsoCode).map(city => ({
+      name: city.name,
+      stateCode: city.stateCode,
+      countryCode: city.countryCode,
+      latitude: city.latitude,
+      longitude: city.longitude
+    }));
+  } catch (error) {
+    console.error('Error fetching cities for country:', countryIsoCode, error);
+    return [];
+  }
+};
+
+// Get country by ISO code
+export const getCountryByCode = (isoCode) => {
+  try {
+    const country = Country.getCountryByCode(isoCode);
+    if (!country) return null;
+    
+    return {
+      name: country.name,
+      isoCode: country.isoCode,
+      phoneCode: country.phoneCode,
+      flag: country.flag,
+      currency: country.currency,
+      latitude: country.latitude,
+      longitude: country.longitude
+    };
+  } catch (error) {
+    console.error('Error fetching country by code:', isoCode, error);
+    return null;
+  }
+};
+
+// Get country by name - using search through all countries
+export const getCountryByName = (name) => {
+  try {
+    const allCountries = Country.getAllCountries();
+    const country = allCountries.find(c => c.name === name);
+    if (!country) return null;
+    
+    return {
+      name: country.name,
+      isoCode: country.isoCode,
+      phoneCode: country.phoneCode,
+      flag: country.flag,
+      currency: country.currency,
+      latitude: country.latitude,
+      longitude: country.longitude
+    };
+  } catch (error) {
+    console.error('Error fetching country by name:', name, error);
+    return null;
+  }
+};
+
+// Get state by name and country code
+export const getStateByName = (stateName, countryIsoCode) => {
+  try {
+    const states = State.getStatesOfCountry(countryIsoCode);
+    return states.find(state => state.name === stateName) || null;
+  } catch (error) {
+    console.error('Error fetching state by name:', stateName, countryIsoCode, error);
+    return null;
+  }
+};
+
+// Get comprehensive country info including states and cities count
+export const getCountryInfo = (countryIsoCode) => {
+  try {
+    const country = Country.getCountryByCode(countryIsoCode);
+    if (!country) return null;
+
+    const states = getStatesForCountry(countryIsoCode);
+    const cities = getAllCitiesForCountry(countryIsoCode);
+
+    return {
+      name: country.name,
+      isoCode: country.isoCode,
+      phoneCode: country.phoneCode,
+      flag: country.flag,
+      currency: country.currency,
+      latitude: country.latitude,
+      longitude: country.longitude,
+      statesCount: states.length,
+      citiesCount: cities.length,
+      hasStates: states.length > 0,
+      hasCities: cities.length > 0
+    };
+  } catch (error) {
+    console.error('Error fetching country info:', countryIsoCode, error);
+    return null;
+  }
+};
+
+// Search countries by name
+export const searchCountries = (searchTerm) => {
+  try {
+    const allCountries = getAllCountries();
+    const term = searchTerm.toLowerCase();
+    
+    return allCountries.filter(country => 
+      country.name.toLowerCase().includes(term) ||
+      country.isoCode.toLowerCase().includes(term)
+    );
+  } catch (error) {
+    console.error('Error searching countries:', error);
+    return [];
+  }
+};
+
+// Search states by name within a country
+export const searchStates = (searchTerm, countryIsoCode) => {
+  try {
+    const states = getStatesForCountry(countryIsoCode);
+    const term = searchTerm.toLowerCase();
+    
+    return states.filter(state => 
+      state.name.toLowerCase().includes(term) ||
+      state.isoCode.toLowerCase().includes(term)
+    );
+  } catch (error) {
+    console.error('Error searching states:', error);
+    return [];
+  }
+};
+
+// Search cities by name within a state
+export const searchCities = (searchTerm, countryIsoCode, stateIsoCode) => {
+  try {
+    const cities = getCitiesForState(countryIsoCode, stateIsoCode);
+    const term = searchTerm.toLowerCase();
+    
+    return cities.filter(city => 
+      city.name.toLowerCase().includes(term)
+    );
+  } catch (error) {
+    console.error('Error searching cities:', error);
+    return [];
+  }
+};
+
+// Get phone code for a country
+export const getCountryPhoneCode = (countryIsoCode) => {
+  try {
+    const country = Country.getCountryByCode(countryIsoCode);
+    return country ? country.phoneCode : '+1';
+  } catch (error) {
+    console.error('Error fetching country phone code:', countryIsoCode, error);
+    return '+1';
+  }
+};
+
+// Get country flag emoji
+export const getCountryFlag = (countryIsoCode) => {
+  try {
+    const country = Country.getCountryByCode(countryIsoCode);
+    return country ? country.flag : null;
+  } catch (error) {
+    console.error('Error fetching country flag:', countryIsoCode, error);
+    return null;
+  }
+};
+
+// Check if a country has states
+export const hasStates = (countryIsoCode) => {
+  try {
+    const states = getStatesForCountry(countryIsoCode);
+    return states.length > 0;
+  } catch (error) {
+    console.error('Error checking if country has states:', countryIsoCode, error);
+    return false;
+  }
+};
+
+// Check if a state has cities
+export const hasCities = (countryIsoCode, stateIsoCode) => {
+  try {
+    const cities = getCitiesForState(countryIsoCode, stateIsoCode);
+    return cities.length > 0;
+  } catch (error) {
+    console.error('Error checking if state has cities:', countryIsoCode, stateIsoCode, error);
+    return false;
+  }
+};
+
+// Get popular countries (most commonly used)
+export const getPopularCountries = () => {
+  const popularCountryCodes = [
+    'US', 'CA', 'GB', 'AU', 'DE', 'FR', 'IT', 'ES', 'JP', 'IN', 
+    'BR', 'MX', 'AR', 'ZA', 'NG', 'EG', 'TN', 'CN', 'RU', 'KR'
+  ];
+  
+  return popularCountryCodes
+    .map(code => getCountryByCode(code))
+    .filter(country => country !== null);
+};
+
+// Legacy compatibility functions (for backward compatibility)
+export const getCountryCode = (countryName) => {
+  const country = getCountryByName(countryName);
+  return country ? country.phoneCode : '+1';
+};
+
+export const getISOCountryCode = (countryName) => {
+  const country = getCountryByName(countryName);
+  return country ? country.isoCode : 'US';
+};
+
+export const getCountryNameFromCode = (isoCode) => {
+  const country = getCountryByCode(isoCode);
+  return country ? country.name : 'United States';
+};
+
+// Export the raw library functions for advanced usage
+export { Country, State, City }; 
