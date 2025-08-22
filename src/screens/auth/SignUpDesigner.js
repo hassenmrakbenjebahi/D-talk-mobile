@@ -16,19 +16,19 @@ import {
   DropdownInput,
   DatePicker,
   CountryPicker,
-  StatePicker,
   CustomDatePicker,
 } from '../../components';
 import { COLORS } from '../../constants';
 import { authService } from '../../services';
 import { validateEmail, validatePhone, validatePassword, handleApiError, testNetworkConnection } from '../../utils';
-import { getCountryCode } from '../../utils/countryStates';
+import { getCountryCode, getCountryByName } from '../../utils/countryStates';
 
 const SignUpDesigner = ({ navigation }) => {
   // Profile Info State
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [dateOfBirth, setDateOfBirth] = useState('');
+  const [description, setDescription] = useState('');
 
   // Email & Password State
   const [email, setEmail] = useState('');
@@ -40,7 +40,7 @@ const SignUpDesigner = ({ navigation }) => {
   // Address & Contact State
   const [phoneNumber, setPhoneNumber] = useState('');
   const [country, setCountry] = useState('');
-  const [state, setState] = useState('');
+  const [countryCode, setCountryCode] = useState('');
   const [address, setAddress] = useState('');
 
   // Social State
@@ -91,6 +91,14 @@ const SignUpDesigner = ({ navigation }) => {
       Alert.alert('Error', 'Address is required');
       return false;
     }
+    if (!description.trim()) {
+      Alert.alert('Error', 'Description is required');
+      return false;
+    }
+    if (description.length > 50) {
+      Alert.alert('Error', 'Description must be less than 50 characters');
+      return false;
+    }
     if (!acceptTerms) {
       Alert.alert('Error', 'Please accept terms & conditions');
       return false;
@@ -125,13 +133,34 @@ const SignUpDesigner = ({ navigation }) => {
   const formatDateForAPI = (dateString) => {
     if (!dateString) return null;
     
+    console.log('📅 Original date string:', dateString);
+    
     try {
-      // Parse the date string (assuming it's in DD/MM/YYYY format from CustomDatePicker)
-      const parts = dateString.split('/');
+      // Handle month names and convert to DD/MM/YYYY format
+      let processedDateString = dateString;
+      
+      // Convert month names to numbers
+      const monthMap = {
+        'January': '01', 'February': '02', 'March': '03', 'April': '04',
+        'May': '05', 'June': '06', 'July': '07', 'August': '08',
+        'September': '09', 'October': '10', 'November': '11', 'December': '12'
+      };
+      
+      // Replace month names with numbers
+      Object.keys(monthMap).forEach(monthName => {
+        processedDateString = processedDateString.replace(monthName, monthMap[monthName]);
+      });
+      
+      console.log('📅 Processed date string:', processedDateString);
+      
+      // Parse the date string (now in DD/MM/YYYY format)
+      const parts = processedDateString.split('/');
       if (parts.length === 3) {
         const day = parseInt(parts[0], 10);
         const month = parseInt(parts[1], 10);
         const year = parseInt(parts[2], 10);
+        
+        console.log('📅 Parsed parts:', { day, month, year });
         
         // Validate the date
         const date = new Date(year, month - 1, day);
@@ -140,12 +169,9 @@ const SignUpDesigner = ({ navigation }) => {
           return null;
         }
         
-        // Format as YYYY-MM-DD
-        const formattedDay = day.toString().padStart(2, '0');
-        const formattedMonth = month.toString().padStart(2, '0');
-        const formattedYear = year.toString();
-        
-        return `${formattedYear}-${formattedMonth}-${formattedDay}`;
+        console.log('📅 Final formatted date:', processedDateString);
+        // Return the date in DD/MM/YYYY format as expected by the backend
+        return processedDateString;
       }
     } catch (error) {
       console.error('Error formatting date:', error);
@@ -176,7 +202,23 @@ const SignUpDesigner = ({ navigation }) => {
       }
 
       // Prepare form data for API
-      const countryCode = getCountryCode(country);
+      console.log('🌍 Using country code from state:', countryCode);
+      console.log('🌍 Selected country:', country);
+      
+      // Get the final country code to send to server
+      let finalCountryCode = countryCode;
+      
+      // If country code is still empty, try to find the correct one
+      if (!finalCountryCode && country) {
+        const countryInfo = getCountryByName(country);
+        if (countryInfo && countryInfo.phoneCode) {
+          console.log('🔍 Found country info:', countryInfo);
+          finalCountryCode = countryInfo.phoneCode;
+        }
+      }
+      
+      console.log('🌍 Final country code to send:', finalCountryCode);
+      
       const formData = {
         name: firstName.trim(),
         lastName: lastName.trim(),
@@ -184,8 +226,9 @@ const SignUpDesigner = ({ navigation }) => {
         email: email.trim().toLowerCase(),
         password: password,
         country: country.trim(),
-        countryCode: countryCode,
+        countryCode: finalCountryCode || '',
         phone: phoneNumber.trim(),
+        description: description.trim(),
         instagramUrl: socialMediaLink.trim() || '',
         portfolioUrl: portfolioLink.trim() || '',
         dateOfBirth: formatDateForAPI(dateOfBirth),
@@ -237,12 +280,6 @@ const SignUpDesigner = ({ navigation }) => {
 
   const handleCountrySelect = (countryName) => {
     setCountry(countryName);
-    // Clear state when country changes
-    setState('');
-  };
-
-  const handleStateSelect = (stateName) => {
-    setState(stateName);
   };
 
   const handleDateChange = (date) => {
@@ -283,6 +320,16 @@ const SignUpDesigner = ({ navigation }) => {
             onDateChange={handleDateChange}
             placeholder="Date of birth (Optional)"
           />
+
+          <FormInput
+            placeholder="Description (Tell us about your design experience) *"
+            value={description}
+            onChangeText={setDescription}
+            multiline
+            numberOfLines={4}
+            textAlignVertical="top"
+            style={{ minHeight: 80, paddingTop: 10 }}
+          />
         </FormSection>
 
         {/* Email & Password Section */}
@@ -321,24 +368,22 @@ const SignUpDesigner = ({ navigation }) => {
             autoCapitalize="words"
           />
 
-          <FormInput
+                     <CountryPicker
+             placeholder="Country"
+             value={country}
+             onSelect={(countryName, phoneCode) => {
+               console.log('🌍 Country selected:', countryName);
+               console.log('🌍 Phone code received:', phoneCode);
+               setCountry(countryName);
+               setCountryCode(phoneCode);
+             }}
+           />
+
+           <FormInput
             placeholder="Phone number *"
             value={phoneNumber}
             onChangeText={setPhoneNumber}
             keyboardType="phone-pad"
-          />
-
-          <CountryPicker
-            placeholder="Country *"
-            value={country}
-            onSelect={handleCountrySelect}
-          />
-
-          <StatePicker
-            placeholder="State (Optional)"
-            value={state}
-            selectedCountry={country}
-            onSelect={handleStateSelect}
           />
         </FormSection>
 
@@ -506,6 +551,19 @@ const styles = StyleSheet.create({
   loginLink: {
     fontSize: 14,
     fontWeight: 'bold',
+    color: '#333',
+  },
+  countryCodeDisplay: {
+    backgroundColor: '#e0e0e0',
+    borderRadius: 5,
+    paddingVertical: 5,
+    paddingHorizontal: 10,
+    marginTop: 10,
+    marginHorizontal: 20,
+    alignItems: 'center',
+  },
+  countryCodeText: {
+    fontSize: 14,
     color: '#333',
   },
 });

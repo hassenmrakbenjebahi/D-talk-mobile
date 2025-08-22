@@ -8,6 +8,9 @@ const FormInput = ({
   keyboardType = 'default',
   autoCapitalize = 'none',
   secureTextEntry = false,
+  multiline = false,
+  numberOfLines = 1,
+  textAlignVertical = 'center',
   style = {}
 }) => {
   return (
@@ -19,6 +22,9 @@ const FormInput = ({
       keyboardType={keyboardType}
       autoCapitalize={autoCapitalize}
       secureTextEntry={secureTextEntry}
+      multiline={multiline}
+      numberOfLines={numberOfLines}
+      textAlignVertical={textAlignVertical}
     />
   );
 };

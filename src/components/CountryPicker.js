@@ -64,7 +64,7 @@ const CountryPickerComponent = ({
   };
 
   const handleSelect = (country) => {
-    onSelect(country.name);
+    onSelect(country.name, country.phoneCode);
     setIsVisible(false);
     setSearchQuery('');
   };

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -8,13 +8,16 @@ import {
   SafeAreaView,
   ScrollView,
   Alert,
+  ActivityIndicator,
 } from 'react-native';
-import { DatePicker, CountryPicker, StatePicker, CustomDatePicker } from '../../components';
+import { DatePicker, CountryPicker, CustomDatePicker } from '../../components';
 import { COLORS } from '../../constants';
+import { authService } from '../../services';
+import { getCountryCode, getCountryByName, testCountries } from '../../utils/countryStates';
 
 const SignUpFashionDesigner = ({ navigation }) => {
   // Profile Info State
-  const [firstName, setFirstName] = useState('');
+  const [name, setName] = useState('');
   const [lastName, setLastName] = useState('');
   const [dateOfBirth, setDateOfBirth] = useState('');
 
@@ -26,53 +29,201 @@ const SignUpFashionDesigner = ({ navigation }) => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   // Address & Contact State
-  const [phoneNumber, setPhoneNumber] = useState('');
-  const [region, setRegion] = useState('');
-  const [state, setState] = useState('');
+  const [phone, setPhone] = useState('');
+  const [country, setCountry] = useState('');
+  const [countryCode, setCountryCode] = useState('');
+  const [adress, setAdress] = useState('');
+
+  // Additional Fields
+  const [description, setDescription] = useState('');
+  const [instagramUrl, setInstagramUrl] = useState('');
+  const [portfolioUrl, setPortfolioUrl] = useState('');
 
   // Terms and Conditions State
   const [acceptTerms, setAcceptTerms] = useState(false);
+
+  // Loading State
+  const [isLoading, setIsLoading] = useState(false);
+
+  // Test countries on component mount
+  useEffect(() => {
+    console.log('🧪 Testing countries...');
+    testCountries();
+  }, []);
 
   const handleBack = () => {
     navigation.goBack();
   };
 
-  const handleCreateAccount = () => {
-    // Validate all fields
-    if (!firstName || !lastName || !dateOfBirth || !email || !password || 
-        !confirmPassword || !phoneNumber || !region || !state || !acceptTerms) {
-      Alert.alert('Error', 'Please fill in all fields and accept terms & conditions');
-      return;
-    }
-
-    if (password !== confirmPassword) {
-      Alert.alert('Error', 'Passwords do not match');
-      return;
-    }
-
-    if (password.length < 6) {
-      Alert.alert('Error', 'Password must be at least 6 characters long');
-      return;
-    }
-
-    // Handle account creation logic here
-    console.log('Creating account with:', {
-      firstName,
-      lastName,
-      dateOfBirth,
-      email,
-      password,
-      phoneNumber,
-      region,
-      state
-    });
-
-    Alert.alert('Success', 'Account created successfully!', [
-      {
-        text: 'OK',
-        onPress: () => navigation.navigate('Login')
+  const formatDateForAPI = (dateString) => {
+    if (!dateString) return null;
+    
+    console.log('📅 Original date string:', dateString);
+    
+    try {
+      // Handle month names and convert to DD/MM/YYYY format
+      let processedDateString = dateString;
+      
+      // Convert month names to numbers
+      const monthMap = {
+        'January': '01', 'February': '02', 'March': '03', 'April': '04',
+        'May': '05', 'June': '06', 'July': '07', 'August': '08',
+        'September': '09', 'October': '10', 'November': '11', 'December': '12'
+      };
+      
+      // Replace month names with numbers
+      Object.keys(monthMap).forEach(monthName => {
+        processedDateString = processedDateString.replace(monthName, monthMap[monthName]);
+      });
+      
+      console.log('📅 Processed date string:', processedDateString);
+      
+      // Parse the date string (now in DD/MM/YYYY format)
+      const parts = processedDateString.split('/');
+      if (parts.length === 3) {
+        const day = parseInt(parts[0], 10);
+        const month = parseInt(parts[1], 10);
+        const year = parseInt(parts[2], 10);
+        
+        console.log('📅 Parsed parts:', { day, month, year });
+        
+        // Validate the date
+        const date = new Date(year, month - 1, day);
+        if (isNaN(date.getTime())) {
+          console.warn('Invalid date format:', dateString);
+          return null;
+        }
+        
+        console.log('📅 Final formatted date:', processedDateString);
+        // Return the date in DD/MM/YYYY format as expected by the backend
+        return processedDateString;
       }
-    ]);
+    } catch (error) {
+      console.error('Error formatting date:', error);
+    }
+    
+    return null;
+  };
+
+  const handleCreateAccount = async () => {
+    try {
+      // Validate all required fields
+      if (!name || !lastName || !email || !password || !confirmPassword || 
+          !phone || !country || !adress || !description || !acceptTerms) {
+        Alert.alert('Error', 'Please fill in all required fields and accept terms & conditions');
+        return;
+      }
+
+      if (password !== confirmPassword) {
+        Alert.alert('Error', 'Passwords do not match');
+        return;
+      }
+
+      if (password.length < 8) {
+        Alert.alert('Error', 'Password must be at least 8 characters long');
+        return;
+      }
+
+      // Email validation
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(email)) {
+        Alert.alert('Error', 'Please enter a valid email address');
+        return;
+      }
+
+      // Phone validation (basic)
+      if (phone.length < 7 || phone.length > 25) {
+        Alert.alert('Error', 'Phone number must be between 7 and 25 characters');
+        return;
+      }
+
+      // Name validation
+      if (name.length > 50) {
+        Alert.alert('Error', 'Name must be less than 50 characters');
+        return;
+      }
+
+      if (lastName.length > 50) {
+        Alert.alert('Error', 'Last name must be less than 50 characters');
+        return;
+      }
+
+      // Address validation
+      if (adress.length > 50) {
+        Alert.alert('Error', 'Address must be less than 50 characters');
+        return;
+      }
+
+      // Get country code automatically
+      console.log('🌍 Using country code from state:', countryCode);
+      console.log('🌍 Selected country:', country);
+      
+      // Get the final country code to send to server
+      let finalCountryCode = countryCode;
+      
+      // If country code is still empty, try to find the correct one
+      if (!finalCountryCode && country) {
+        const countryInfo = getCountryByName(country);
+        if (countryInfo && countryInfo.phoneCode) {
+          console.log('🔍 Found country info:', countryInfo);
+          finalCountryCode = countryInfo.phoneCode;
+        }
+      }
+      
+      console.log('🌍 Final country code to send:', finalCountryCode);
+
+      // Prepare form data for API
+      const formData = {
+        name: name.trim(),
+        lastName: lastName.trim(),
+        adress: adress.trim(),
+        email: email.trim().toLowerCase(),
+        password: password,
+        country: country,
+        countryCode: finalCountryCode || '',
+        phone: phone.trim(),
+        description: description.trim(),
+        instagramUrl: instagramUrl.trim() || '',
+        portfolioUrl: portfolioUrl.trim() || '',
+        dateOfBirth: formatDateForAPI(dateOfBirth),
+        imageFile: null,
+      };
+
+      console.log('🚀 Creating fashion designer account with:', formData);
+
+      setIsLoading(true);
+
+      // Call the API
+      const response = await authService.signupFashionDesigner(formData);
+      
+      console.log('✅ Account created successfully:', response);
+
+      Alert.alert(
+        'Success', 
+        'Account created successfully! Please check your email for verification.',
+        [
+          {
+            text: 'OK',
+            onPress: () => navigation.navigate('Login')
+          }
+        ]
+      );
+
+    } catch (error) {
+      console.error('❌ Account creation failed:', error);
+      
+      let errorMessage = 'An error occurred while creating your account. Please try again.';
+      
+      if (error.response?.data?.message) {
+        errorMessage = error.response.data.message;
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+
+      Alert.alert('Error', errorMessage);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleLogin = () => {
@@ -109,9 +260,9 @@ const SignUpFashionDesigner = ({ navigation }) => {
           
           <TextInput
             style={styles.input}
-            placeholder="First name"
-            value={firstName}
-            onChangeText={setFirstName}
+            placeholder="Name"
+            value={name}
+            onChangeText={setName}
             autoCapitalize="words"
           />
 
@@ -127,6 +278,16 @@ const SignUpFashionDesigner = ({ navigation }) => {
             value={dateOfBirth}
             onDateChange={setDateOfBirth}
             placeholder="DD/MM/YYYY"
+          />
+
+          <TextInput
+            style={[styles.input, styles.textArea]}
+            placeholder="Description (Tell us about your fashion design experience)"
+            value={description}
+            onChangeText={setDescription}
+            multiline
+            numberOfLines={4}
+            textAlignVertical="top"
           />
         </View>
 
@@ -188,27 +349,52 @@ const SignUpFashionDesigner = ({ navigation }) => {
           
           <TextInput
             style={styles.input}
+            placeholder="Address"
+            value={adress}
+            onChangeText={setAdress}
+            autoCapitalize="words"
+          />
+
+                     <CountryPicker
+             placeholder="Country"
+             value={country}
+             onSelect={(countryName, phoneCode) => {
+               console.log('🌍 Country selected:', countryName);
+               console.log('🌍 Phone code received:', phoneCode);
+               setCountry(countryName);
+               setCountryCode(phoneCode);
+             }}
+           />
+
+           <TextInput
+            style={styles.input}
             placeholder="Phone number"
-            value={phoneNumber}
-            onChangeText={setPhoneNumber}
+            value={phone}
+            onChangeText={setPhone}
             keyboardType="phone-pad"
           />
+        </View>
 
-          <CountryPicker
-            placeholder="Region"
-            value={region}
-            onSelect={(countryName) => {
-              setRegion(countryName);
-              // Clear state when country changes
-              setState('');
-            }}
+        {/* Social Section */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Social</Text>
+          
+          <TextInput
+            style={styles.input}
+            placeholder="Instagram URL (Optional)"
+            value={instagramUrl}
+            onChangeText={setInstagramUrl}
+            autoCapitalize="none"
+            keyboardType="url"
           />
 
-          <StatePicker
-            placeholder="State"
-            value={state}
-            selectedCountry={region}
-            onSelect={setState}
+          <TextInput
+            style={styles.input}
+            placeholder="Portfolio URL (Optional)"
+            value={portfolioUrl}
+            onChangeText={setPortfolioUrl}
+            autoCapitalize="none"
+            keyboardType="url"
           />
         </View>
 
@@ -238,8 +424,19 @@ const SignUpFashionDesigner = ({ navigation }) => {
         </View>
 
         {/* Create Account Button */}
-        <TouchableOpacity style={styles.createAccountButton} onPress={handleCreateAccount}>
-          <Text style={styles.createAccountButtonText}>CREATE ACCOUNT</Text>
+        <TouchableOpacity 
+          style={[
+            styles.createAccountButton, 
+            isLoading && styles.createAccountButtonDisabled
+          ]} 
+          onPress={handleCreateAccount}
+          disabled={isLoading}
+        >
+          {isLoading ? (
+            <ActivityIndicator color="#fff" size="small" />
+          ) : (
+            <Text style={styles.createAccountButtonText}>CREATE ACCOUNT</Text>
+          )}
         </TouchableOpacity>
 
         {/* Login Link */}
@@ -325,6 +522,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#e0e0e0',
   },
+  textArea: {
+    minHeight: 80,
+    paddingTop: 10,
+    textAlignVertical: 'top',
+  },
   passwordContainer: {
     position: 'relative',
     marginBottom: 15,
@@ -408,6 +610,10 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     letterSpacing: 1,
   },
+  createAccountButtonDisabled: {
+    backgroundColor: '#ccc',
+    opacity: 0.7,
+  },
   loginContainer: {
     flexDirection: 'row',
     justifyContent: 'center',
@@ -421,6 +627,21 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: 'bold',
     color: '#333',
+  },
+  countryCodeDisplay: {
+    backgroundColor: '#f0f0f0',
+    borderRadius: 8,
+    paddingHorizontal: 15,
+    paddingVertical: 10,
+    marginTop: 10,
+    alignSelf: 'flex-start',
+  },
+  countryCodeText: {
+    fontSize: 14,
+    color: '#333',
+  },
+  phoneInputContainer: {
+    marginBottom: 15,
   },
 });
 

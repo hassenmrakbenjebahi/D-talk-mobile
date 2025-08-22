@@ -158,6 +158,86 @@ class AuthService extends ApiService {
     }
   }
 
+  async signupFashionDesigner(formData) {
+    try {
+      console.log('🚀 Starting fashion designer signup request with data:', formData);
+      
+      // Create FormData for multipart/form-data request
+      const data = new FormData();
+      
+      // Add text fields
+      data.append('name', formData.name);
+      data.append('lastName', formData.lastName);
+      data.append('adress', formData.adress);
+      data.append('email', formData.email);
+      data.append('password', formData.password);
+      data.append('country', formData.country);
+      data.append('countryCode', formData.countryCode);
+      data.append('phone', formData.phone);
+      data.append('description', formData.description);
+      
+      // Add optional fields
+      if (formData.instagramUrl) {
+        data.append('instagramUrl', formData.instagramUrl);
+      }
+      if (formData.portfolioUrl) {
+        data.append('portfolioUrl', formData.portfolioUrl);
+      }
+      if (formData.dateOfBirth) {
+        data.append('dateOfBirth', formData.dateOfBirth);
+      }
+
+      // Add image file if exists
+      if (formData.imageFile) {
+        const imageValidation = validateImageFile(formData.imageFile);
+        if (!imageValidation.valid) {
+          throw new Error(imageValidation.message);
+        }
+
+        const imageUri = formData.imageFile.uri;
+        const imageName = imageUri.split('/').pop();
+        const imageType = 'image/jpeg';
+        
+        data.append('imageFile', {
+          uri: imageUri,
+          type: imageType,
+          name: imageName,
+        });
+      }
+
+      // Use base URL constant
+      const url = `${API_CONFIG.BASE_URL}${API_ENDPOINTS.AUTH.SIGNUP_FASHION_DESIGNER}`;
+      console.log('📤 Sending FormData to:', url);
+      console.log('📤 FormData contents:', data);
+      
+      // Use direct axios call with base URL
+      const response = await axios.post(url, data, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+        timeout: API_CONFIG.TIMEOUT,
+      });
+      
+      console.log('✅ Fashion Designer Signup successful:', response.data);
+      
+      // Handle ResponseHandler format: { data, httpStatus, message }
+      if (response.data && response.data.data) {
+        return response.data.data; // Return the actual data object
+      }
+      
+      return response.data;
+    } catch (error) {
+      console.error('❌ Signup Fashion Designer Error:', error);
+      console.error('❌ Error details:', {
+        message: error.message,
+        response: error.response?.data,
+        status: error.response?.status,
+        config: error.config
+      });
+      throw error;
+    }
+  }
+
   async login(credentials) {
     try {
       const response = await this.post(API_ENDPOINTS.AUTH.LOGIN, credentials);

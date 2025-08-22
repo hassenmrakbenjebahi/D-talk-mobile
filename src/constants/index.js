@@ -70,6 +70,7 @@ console.log('🔧 API Configuration:', {
 export const API_ENDPOINTS = {
   AUTH: {
     SIGNUP_DESIGNER: '/auth/signup-designer',
+    SIGNUP_FASHION_DESIGNER: '/auth/signup-fashion-designer',
     LOGIN: '/auth/login',
     FORGOT_PASSWORD: '/auth/forgot-password',
     RESET_PASSWORD: '/auth/reset-password',

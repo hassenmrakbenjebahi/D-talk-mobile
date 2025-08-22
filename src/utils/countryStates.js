@@ -9,7 +9,7 @@ export const getAllCountries = () => {
     return Country.getAllCountries().map(country => ({
       name: country.name,
       isoCode: country.isoCode,
-      phoneCode: country.phoneCode,
+      phoneCode: country.phonecode, // Fix: use lowercase 'phonecode' from library
       flag: country.flag,
       currency: country.currency,
       latitude: country.latitude,
@@ -78,7 +78,7 @@ export const getCountryByCode = (isoCode) => {
     return {
       name: country.name,
       isoCode: country.isoCode,
-      phoneCode: country.phoneCode,
+      phoneCode: country.phonecode, // Fix: use lowercase 'phonecode' from library
       flag: country.flag,
       currency: country.currency,
       latitude: country.latitude,
@@ -93,19 +93,43 @@ export const getCountryByCode = (isoCode) => {
 // Get country by name - using search through all countries
 export const getCountryByName = (name) => {
   try {
+    console.log('🔍 getCountryByName searching for:', name);
     const allCountries = Country.getAllCountries();
-    const country = allCountries.find(c => c.name === name);
-    if (!country) return null;
+    console.log('🔍 Total countries available:', allCountries.length);
     
-    return {
+    // Try exact match first
+    let country = allCountries.find(c => c.name === name);
+    console.log('🔍 Exact match result:', country);
+    
+    // If no exact match, try case-insensitive match
+    if (!country) {
+      country = allCountries.find(c => c.name.toLowerCase() === name.toLowerCase());
+      console.log('🔍 Case-insensitive match result:', country);
+    }
+    
+    // If still no match, try partial match
+    if (!country) {
+      country = allCountries.find(c => c.name.toLowerCase().includes(name.toLowerCase()));
+      console.log('🔍 Partial match result:', country);
+    }
+    
+    if (!country) {
+      console.log('🔍 No country found for:', name);
+      return null;
+    }
+    
+    const result = {
       name: country.name,
       isoCode: country.isoCode,
-      phoneCode: country.phoneCode,
+      phoneCode: country.phonecode, // Fix: use lowercase 'phonecode' from library
       flag: country.flag,
       currency: country.currency,
       latitude: country.latitude,
       longitude: country.longitude
     };
+    
+    console.log('🔍 Returning country info:', result);
+    return result;
   } catch (error) {
     console.error('Error fetching country by name:', name, error);
     return null;
@@ -135,7 +159,7 @@ export const getCountryInfo = (countryIsoCode) => {
     return {
       name: country.name,
       isoCode: country.isoCode,
-      phoneCode: country.phoneCode,
+      phoneCode: country.phonecode, // Fix: use lowercase 'phonecode' from library
       flag: country.flag,
       currency: country.currency,
       latitude: country.latitude,
@@ -254,10 +278,74 @@ export const getPopularCountries = () => {
     .filter(country => country !== null);
 };
 
+// Test function to see available countries
+export const testCountries = () => {
+  try {
+    const allCountries = Country.getAllCountries();
+    console.log('🔍 Total countries available:', allCountries.length);
+    
+    // Log some example countries
+    const sampleCountries = allCountries.slice(0, 10);
+    sampleCountries.forEach(country => {
+      console.log(`🔍 Country: "${country.name}" -> Phone: "${country.phoneCode}"`);
+    });
+    
+    // Check for Germany specifically
+    const germany = allCountries.find(c => c.name === 'Germany');
+    console.log('🔍 Germany found:', germany);
+    
+    // Check for France specifically
+    const france = allCountries.find(c => c.name === 'France');
+    console.log('🔍 France found:', france);
+    
+    return allCountries;
+  } catch (error) {
+    console.error('Error testing countries:', error);
+    return [];
+  }
+};
+
 // Legacy compatibility functions (for backward compatibility)
 export const getCountryCode = (countryName) => {
-  const country = getCountryByName(countryName);
-  return country ? country.phoneCode : '+1';
+  console.log('🔍 getCountryCode called with:', countryName);
+  
+  if (!countryName) {
+    console.log('🔍 No country name provided');
+    return null;
+  }
+  
+  try {
+    const allCountries = Country.getAllCountries();
+    console.log('🔍 Total countries available:', allCountries.length);
+    
+    // Try exact match first
+    let country = allCountries.find(c => c.name === countryName);
+    console.log('🔍 Exact match result:', country);
+    
+    // If no exact match, try case-insensitive match
+    if (!country) {
+      country = allCountries.find(c => c.name.toLowerCase() === countryName.toLowerCase());
+      console.log('🔍 Case-insensitive match result:', country);
+    }
+    
+    // If still no match, try partial match
+    if (!country) {
+      country = allCountries.find(c => c.name.toLowerCase().includes(countryName.toLowerCase()));
+      console.log('🔍 Partial match result:', country);
+    }
+    
+    if (!country) {
+      console.log('🔍 No country found for:', countryName);
+      return null;
+    }
+    
+    const result = country.phoneCode;
+    console.log('🔍 getCountryCode returning:', result);
+    return result;
+  } catch (error) {
+    console.error('Error in getCountryCode:', error);
+    return null;
+  }
 };
 
 export const getISOCountryCode = (countryName) => {
