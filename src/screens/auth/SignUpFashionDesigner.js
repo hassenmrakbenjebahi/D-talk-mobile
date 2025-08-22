@@ -10,7 +10,7 @@ import {
   Alert,
   ActivityIndicator,
 } from 'react-native';
-import { DatePicker, CountryPicker, CustomDatePicker, ErrorAlert } from '../../components';
+import { DatePicker, CountryPicker, CustomDatePicker, ErrorAlert, SuccessAlert } from '../../components';
 import { COLORS } from '../../constants';
 import { authService } from '../../services';
 import { getCountryCode, getCountryByName, testCountries, getErrorMessage, formatErrorForLogging } from '../../utils';
@@ -51,6 +51,14 @@ const SignUpFashionDesigner = ({ navigation }) => {
     message: '',
     type: 'error',
     title: 'Error'
+  });
+  
+  // Success Alert State
+  const [successAlert, setSuccessAlert] = useState({
+    visible: false,
+    message: '',
+    type: 'success',
+    title: 'Success'
   });
 
   // Test countries on component mount
@@ -206,16 +214,13 @@ const SignUpFashionDesigner = ({ navigation }) => {
       
       console.log('✅ Account created successfully:', response);
 
-      Alert.alert(
-        'Success', 
-        'Account created successfully! Please check your email for verification.',
-        [
-          {
-            text: 'OK',
-            onPress: () => navigation.navigate('Login')
-          }
-        ]
-      );
+      // Show success alert
+      setSuccessAlert({
+        visible: true,
+        message: 'Account created successfully! Please check your email for verification.',
+        type: 'success',
+        title: 'Success'
+      });
 
     } catch (error) {
       // Log error for debugging
@@ -466,6 +471,18 @@ const SignUpFashionDesigner = ({ navigation }) => {
         type={errorAlert.type}
         title={errorAlert.title}
         onClose={() => setErrorAlert({ ...errorAlert, visible: false })}
+      />
+      
+      {/* Custom Success Alert */}
+      <SuccessAlert
+        visible={successAlert.visible}
+        message={successAlert.message}
+        type={successAlert.type}
+        title={successAlert.title}
+        onClose={() => {
+          setSuccessAlert({ ...successAlert, visible: false });
+          navigation.navigate('Login');
+        }}
       />
     </SafeAreaView>
   );

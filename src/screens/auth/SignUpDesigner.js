@@ -18,6 +18,7 @@ import {
   CountryPicker,
   CustomDatePicker,
   ErrorAlert,
+  SuccessAlert,
 } from '../../components';
 import { COLORS } from '../../constants';
 import { authService } from '../../services';
@@ -60,6 +61,14 @@ const SignUpDesigner = ({ navigation }) => {
     message: '',
     type: 'error',
     title: 'Error'
+  });
+  
+  // Success Alert State
+  const [successAlert, setSuccessAlert] = useState({
+    visible: false,
+    message: '',
+    type: 'success',
+    title: 'Success'
   });
 
   const handleBack = () => {
@@ -252,16 +261,13 @@ const SignUpDesigner = ({ navigation }) => {
 
       console.log('✅ Signup response:', response);
 
-      Alert.alert(
-        'Account Created', 
-        'Account created successfully! Please check your email for verification.',
-        [
-          {
-            text: 'OK',
-            onPress: () => navigation.navigate('Login')
-          }
-        ]
-      );
+      // Show success alert
+      setSuccessAlert({
+        visible: true,
+        message: 'Account created successfully! Please check your email for verification.',
+        type: 'success',
+        title: 'Account Created'
+      });
 
     } catch (error) {
       // Log error for debugging
@@ -480,6 +486,18 @@ const SignUpDesigner = ({ navigation }) => {
         type={errorAlert.type}
         title={errorAlert.title}
         onClose={() => setErrorAlert({ ...errorAlert, visible: false })}
+      />
+      
+      {/* Custom Success Alert */}
+      <SuccessAlert
+        visible={successAlert.visible}
+        message={successAlert.message}
+        type={successAlert.type}
+        title={successAlert.title}
+        onClose={() => {
+          setSuccessAlert({ ...successAlert, visible: false });
+          navigation.navigate('Login');
+        }}
       />
     </SafeAreaView>
   );

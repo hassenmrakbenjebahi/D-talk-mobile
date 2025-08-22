@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import { COLORS } from '../../constants';
 import { authService } from '../../services';
-import { ErrorAlert } from '../../components';
+import { ErrorAlert, SuccessAlert } from '../../components';
 import { validateEmail, validatePassword, handleApiError, getErrorMessage, formatErrorForLogging, getErrorSeverity } from '../../utils';
 
 const LoginScreen = ({ navigation }) => {
@@ -28,6 +28,14 @@ const LoginScreen = ({ navigation }) => {
     message: '',
     type: 'error',
     title: 'Error'
+  });
+  
+  // Success Alert State
+  const [successAlert, setSuccessAlert] = useState({
+    visible: false,
+    message: '',
+    type: 'success',
+    title: 'Success'
   });
 
   const validateForm = () => {
@@ -74,16 +82,13 @@ const LoginScreen = ({ navigation }) => {
       // Store user data and token (you might want to use AsyncStorage or secure storage)
       // For now, we'll just navigate to the dashboard
       
-      Alert.alert(
-        'Success', 
-        'Login successful!',
-        [
-          {
-            text: 'OK',
-            onPress: () => navigation.navigate('DashboardDesigner')
-          }
-        ]
-      );
+      // Show success alert
+      setSuccessAlert({
+        visible: true,
+        message: 'Login successful!',
+        type: 'success',
+        title: 'Success'
+      });
 
     } catch (error) {
       // Log error for debugging
@@ -233,6 +238,18 @@ const LoginScreen = ({ navigation }) => {
         type={errorAlert.type}
         title={errorAlert.title}
         onClose={() => setErrorAlert({ ...errorAlert, visible: false })}
+      />
+      
+      {/* Custom Success Alert */}
+      <SuccessAlert
+        visible={successAlert.visible}
+        message={successAlert.message}
+        type={successAlert.type}
+        title={successAlert.title}
+        onClose={() => {
+          setSuccessAlert({ ...successAlert, visible: false });
+          navigation.navigate('DashboardDesigner');
+        }}
       />
     </SafeAreaView>
   );

@@ -10,6 +10,7 @@ export { default as StatePicker } from './StatePicker';
 export { default as CityPicker } from './CityPicker';
 export { default as CustomDatePicker } from './CustomDatePicker';
 export { default as ErrorAlert } from './ErrorAlert';
+export { default as SuccessAlert } from './SuccessAlert';
 
 export { default as SideMenu } from './SideMenu';
 export { default as FashionDesignerSideMenu } from './FashionDesignerSideMenu';
