@@ -13,13 +13,22 @@ import {
 } from 'react-native';
 import { COLORS } from '../../constants';
 import { authService } from '../../services';
-import { validateEmail, validatePassword, handleApiError } from '../../utils';
+import { ErrorAlert } from '../../components';
+import { validateEmail, validatePassword, handleApiError, getErrorMessage, formatErrorForLogging, getErrorSeverity } from '../../utils';
 
 const LoginScreen = ({ navigation }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  
+  // Error Alert State
+  const [errorAlert, setErrorAlert] = useState({
+    visible: false,
+    message: '',
+    type: 'error',
+    title: 'Error'
+  });
 
   const validateForm = () => {
     if (!email.trim()) {
@@ -77,10 +86,20 @@ const LoginScreen = ({ navigation }) => {
       );
 
     } catch (error) {
-      console.error('Login error:', error);
+      // Log error for debugging
+      formatErrorForLogging(error, 'LoginScreen.handleLogin');
       
-      const errorMessage = handleApiError(error);
-      Alert.alert('Error', errorMessage);
+      // Get user-friendly error message
+      const userFriendlyMessage = getErrorMessage(error);
+      const errorSeverity = getErrorSeverity(error);
+      
+      // Show custom error alert
+      setErrorAlert({
+        visible: true,
+        message: userFriendlyMessage,
+        type: errorSeverity,
+        title: errorSeverity === 'warning' ? 'Warning' : 'Error'
+      });
     } finally {
       setIsLoading(false);
     }
@@ -206,6 +225,15 @@ const LoginScreen = ({ navigation }) => {
           </View>
         </View>
       </ScrollView>
+      
+      {/* Custom Error Alert */}
+      <ErrorAlert
+        visible={errorAlert.visible}
+        message={errorAlert.message}
+        type={errorAlert.type}
+        title={errorAlert.title}
+        onClose={() => setErrorAlert({ ...errorAlert, visible: false })}
+      />
     </SafeAreaView>
   );
 };

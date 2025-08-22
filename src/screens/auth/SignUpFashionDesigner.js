@@ -10,10 +10,10 @@ import {
   Alert,
   ActivityIndicator,
 } from 'react-native';
-import { DatePicker, CountryPicker, CustomDatePicker } from '../../components';
+import { DatePicker, CountryPicker, CustomDatePicker, ErrorAlert } from '../../components';
 import { COLORS } from '../../constants';
 import { authService } from '../../services';
-import { getCountryCode, getCountryByName, testCountries } from '../../utils/countryStates';
+import { getCountryCode, getCountryByName, testCountries, getErrorMessage, formatErrorForLogging } from '../../utils';
 
 const SignUpFashionDesigner = ({ navigation }) => {
   // Profile Info State
@@ -44,6 +44,14 @@ const SignUpFashionDesigner = ({ navigation }) => {
 
   // Loading State
   const [isLoading, setIsLoading] = useState(false);
+  
+  // Error Alert State
+  const [errorAlert, setErrorAlert] = useState({
+    visible: false,
+    message: '',
+    type: 'error',
+    title: 'Error'
+  });
 
   // Test countries on component mount
   useEffect(() => {
@@ -210,17 +218,20 @@ const SignUpFashionDesigner = ({ navigation }) => {
       );
 
     } catch (error) {
-      console.error('❌ Account creation failed:', error);
+      // Log error for debugging
+      formatErrorForLogging(error, 'SignUpFashionDesigner.handleCreateAccount');
       
-      let errorMessage = 'An error occurred while creating your account. Please try again.';
+      // Get user-friendly error message
+      const userFriendlyMessage = getErrorMessage(error);
+      const errorSeverity = getErrorSeverity(error);
       
-      if (error.response?.data?.message) {
-        errorMessage = error.response.data.message;
-      } else if (error.message) {
-        errorMessage = error.message;
-      }
-
-      Alert.alert('Error', errorMessage);
+      // Show custom error alert
+      setErrorAlert({
+        visible: true,
+        message: userFriendlyMessage,
+        type: errorSeverity,
+        title: errorSeverity === 'warning' ? 'Warning' : 'Error'
+      });
     } finally {
       setIsLoading(false);
     }
@@ -447,6 +458,15 @@ const SignUpFashionDesigner = ({ navigation }) => {
           </TouchableOpacity>
         </View>
       </ScrollView>
+      
+      {/* Custom Error Alert */}
+      <ErrorAlert
+        visible={errorAlert.visible}
+        message={errorAlert.message}
+        type={errorAlert.type}
+        title={errorAlert.title}
+        onClose={() => setErrorAlert({ ...errorAlert, visible: false })}
+      />
     </SafeAreaView>
   );
 };

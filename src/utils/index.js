@@ -1,5 +1,6 @@
 // Export utils here
 export * from './countryStates';
+export * from './errorHandler';
 
 // Network Connectivity Test
 export const testNetworkConnection = async () => {

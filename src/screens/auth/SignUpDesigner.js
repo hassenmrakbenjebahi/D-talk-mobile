@@ -17,10 +17,11 @@ import {
   DatePicker,
   CountryPicker,
   CustomDatePicker,
+  ErrorAlert,
 } from '../../components';
 import { COLORS } from '../../constants';
 import { authService } from '../../services';
-import { validateEmail, validatePhone, validatePassword, handleApiError, testNetworkConnection } from '../../utils';
+import { validateEmail, validatePhone, validatePassword, handleApiError, testNetworkConnection, getErrorMessage, formatErrorForLogging } from '../../utils';
 import { getCountryCode, getCountryByName } from '../../utils/countryStates';
 
 const SignUpDesigner = ({ navigation }) => {
@@ -52,6 +53,14 @@ const SignUpDesigner = ({ navigation }) => {
 
   // Loading State
   const [isLoading, setIsLoading] = useState(false);
+  
+  // Error Alert State
+  const [errorAlert, setErrorAlert] = useState({
+    visible: false,
+    message: '',
+    type: 'error',
+    title: 'Error'
+  });
 
   const handleBack = () => {
     navigation.goBack();
@@ -255,10 +264,20 @@ const SignUpDesigner = ({ navigation }) => {
       );
 
     } catch (error) {
-      console.error('❌ Signup error:', error);
+      // Log error for debugging
+      formatErrorForLogging(error, 'SignUpDesigner.handleCreateAccount');
       
-      const errorMessage = handleApiError(error);
-      Alert.alert('Error', errorMessage);
+      // Get user-friendly error message
+      const userFriendlyMessage = getErrorMessage(error);
+      const errorSeverity = getErrorSeverity(error);
+      
+      // Show custom error alert
+      setErrorAlert({
+        visible: true,
+        message: userFriendlyMessage,
+        type: errorSeverity,
+        title: errorSeverity === 'warning' ? 'Warning' : 'Error'
+      });
     } finally {
       setIsLoading(false);
     }
@@ -453,6 +472,15 @@ const SignUpDesigner = ({ navigation }) => {
           </TouchableOpacity>
         </View>
       </ScrollView>
+      
+      {/* Custom Error Alert */}
+      <ErrorAlert
+        visible={errorAlert.visible}
+        message={errorAlert.message}
+        type={errorAlert.type}
+        title={errorAlert.title}
+        onClose={() => setErrorAlert({ ...errorAlert, visible: false })}
+      />
     </SafeAreaView>
   );
 };
