@@ -18,7 +18,6 @@ import {
   CountryPicker,
   CustomDatePicker,
   ErrorAlert,
-  SuccessAlert,
 } from '../../components';
 import { COLORS } from '../../constants';
 import { authService } from '../../services';
@@ -63,13 +62,7 @@ const SignUpDesigner = ({ navigation }) => {
     title: 'Error'
   });
   
-  // Success Alert State
-  const [successAlert, setSuccessAlert] = useState({
-    visible: false,
-    message: '',
-    type: 'success',
-    title: 'Success'
-  });
+
 
   const handleBack = () => {
     navigation.goBack();
@@ -151,7 +144,6 @@ const SignUpDesigner = ({ navigation }) => {
   const formatDateForAPI = (dateString) => {
     if (!dateString) return null;
     
-    console.log('📅 Original date string:', dateString);
     
     try {
       // Handle month names and convert to DD/MM/YYYY format
@@ -169,7 +161,6 @@ const SignUpDesigner = ({ navigation }) => {
         processedDateString = processedDateString.replace(monthName, monthMap[monthName]);
       });
       
-      console.log('📅 Processed date string:', processedDateString);
       
       // Parse the date string (now in DD/MM/YYYY format)
       const parts = processedDateString.split('/');
@@ -178,16 +169,13 @@ const SignUpDesigner = ({ navigation }) => {
         const month = parseInt(parts[1], 10);
         const year = parseInt(parts[2], 10);
         
-        console.log('📅 Parsed parts:', { day, month, year });
         
         // Validate the date
         const date = new Date(year, month - 1, day);
         if (isNaN(date.getTime())) {
-          console.warn('Invalid date format:', dateString);
           return null;
         }
         
-        console.log('📅 Final formatted date:', processedDateString);
         // Return the date in DD/MM/YYYY format as expected by the backend
         return processedDateString;
       }
@@ -207,7 +195,6 @@ const SignUpDesigner = ({ navigation }) => {
 
     try {
       // Test network connection first
-      console.log('🔍 Testing network connection...');
       const isConnected = await testNetworkConnection();
       
       if (!isConnected) {
@@ -219,9 +206,7 @@ const SignUpDesigner = ({ navigation }) => {
         return;
       }
 
-      // Prepare form data for API
-      console.log('🌍 Using country code from state:', countryCode);
-      console.log('🌍 Selected country:', country);
+     
       
       // Get the final country code to send to server
       let finalCountryCode = countryCode;
@@ -230,12 +215,11 @@ const SignUpDesigner = ({ navigation }) => {
       if (!finalCountryCode && country) {
         const countryInfo = getCountryByName(country);
         if (countryInfo && countryInfo.phoneCode) {
-          console.log('🔍 Found country info:', countryInfo);
+          
           finalCountryCode = countryInfo.phoneCode;
         }
       }
       
-      console.log('🌍 Final country code to send:', finalCountryCode);
       
       const formData = {
         name: firstName.trim(),
@@ -252,25 +236,32 @@ const SignUpDesigner = ({ navigation }) => {
         dateOfBirth: formatDateForAPI(dateOfBirth),
       };
 
-      console.log('📤 Sending signup request with data:', formData);
-      console.log('📅 Date of birth (original):', dateOfBirth);
-      console.log('📅 Date of birth (formatted):', formData.dateOfBirth);
+
 
       // Call the API
       const response = await authService.signupDesigner(formData);
 
-      console.log('✅ Signup response:', response);
-
-      // Show success alert
-      setSuccessAlert({
-        visible: true,
-        message: 'Account created successfully! Please check your email for verification.',
-        type: 'success',
-        title: 'Account Created'
-      });
+      // Show success message before navigating to verification
+      Alert.alert(
+        '🎉 Account Created Successfully!', 
+        'Your account has been created! Please check your email for the verification code to complete your registration.',
+        [
+          {
+            text: 'Continue to Verification',
+            onPress: () => {
+              // Navigate to email verification screen
+              navigation.navigate('EmailVerification', { 
+                email: email.trim().toLowerCase(),
+                userType: 'designer'
+              });
+            }
+          }
+        ]
+      );
 
     } catch (error) {
       // Log error for debugging
+      console.error('SignUpDesigner.handleCreateAccount error:', error);
       formatErrorForLogging(error, 'SignUpDesigner.handleCreateAccount');
       
       // Get user-friendly error message
@@ -295,12 +286,10 @@ const SignUpDesigner = ({ navigation }) => {
 
   const handlePrivacyPolicy = () => {
     // Handle privacy policy navigation
-    console.log('Privacy Policy pressed');
   };
 
   const handleTermsConditions = () => {
     // Handle terms & conditions navigation
-    console.log('Terms & Conditions pressed');
   };
 
   const handleCountrySelect = (countryName) => {
@@ -308,7 +297,6 @@ const SignUpDesigner = ({ navigation }) => {
   };
 
   const handleDateChange = (date) => {
-    console.log('📅 Date selected:', date);
     setDateOfBirth(date);
   };
 
@@ -397,8 +385,7 @@ const SignUpDesigner = ({ navigation }) => {
              placeholder="Country"
              value={country}
              onSelect={(countryName, phoneCode) => {
-               console.log('🌍 Country selected:', countryName);
-               console.log('🌍 Phone code received:', phoneCode);
+              
                setCountry(countryName);
                setCountryCode(phoneCode);
              }}
@@ -488,17 +475,7 @@ const SignUpDesigner = ({ navigation }) => {
         onClose={() => setErrorAlert({ ...errorAlert, visible: false })}
       />
       
-      {/* Custom Success Alert */}
-      <SuccessAlert
-        visible={successAlert.visible}
-        message={successAlert.message}
-        type={successAlert.type}
-        title={successAlert.title}
-        onClose={() => {
-          setSuccessAlert({ ...successAlert, visible: false });
-          navigation.navigate('Login');
-        }}
-      />
+
     </SafeAreaView>
   );
 };

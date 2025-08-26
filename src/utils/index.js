@@ -41,7 +41,7 @@ export const handleApiResponse = (response) => {
 
 // Error Handler
 export const handleApiError = (error) => {
-  console.error('API Error:', error);
+      console.log('API Error:', error);
   
   let errorMessage = 'Something went wrong. Please try again.';
   

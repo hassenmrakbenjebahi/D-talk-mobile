@@ -10,7 +10,7 @@ import {
   Alert,
   ActivityIndicator,
 } from 'react-native';
-import { DatePicker, CountryPicker, CustomDatePicker, ErrorAlert, SuccessAlert } from '../../components';
+import { DatePicker, CountryPicker, CustomDatePicker, ErrorAlert } from '../../components';
 import { COLORS } from '../../constants';
 import { authService } from '../../services';
 import { getCountryCode, getCountryByName, testCountries, getErrorMessage, formatErrorForLogging } from '../../utils';
@@ -53,17 +53,10 @@ const SignUpFashionDesigner = ({ navigation }) => {
     title: 'Error'
   });
   
-  // Success Alert State
-  const [successAlert, setSuccessAlert] = useState({
-    visible: false,
-    message: '',
-    type: 'success',
-    title: 'Success'
-  });
+
 
   // Test countries on component mount
   useEffect(() => {
-    console.log('🧪 Testing countries...');
     testCountries();
   }, []);
 
@@ -73,8 +66,6 @@ const SignUpFashionDesigner = ({ navigation }) => {
 
   const formatDateForAPI = (dateString) => {
     if (!dateString) return null;
-    
-    console.log('📅 Original date string:', dateString);
     
     try {
       // Handle month names and convert to DD/MM/YYYY format
@@ -92,8 +83,6 @@ const SignUpFashionDesigner = ({ navigation }) => {
         processedDateString = processedDateString.replace(monthName, monthMap[monthName]);
       });
       
-      console.log('📅 Processed date string:', processedDateString);
-      
       // Parse the date string (now in DD/MM/YYYY format)
       const parts = processedDateString.split('/');
       if (parts.length === 3) {
@@ -101,16 +90,12 @@ const SignUpFashionDesigner = ({ navigation }) => {
         const month = parseInt(parts[1], 10);
         const year = parseInt(parts[2], 10);
         
-        console.log('📅 Parsed parts:', { day, month, year });
-        
         // Validate the date
         const date = new Date(year, month - 1, day);
         if (isNaN(date.getTime())) {
-          console.warn('Invalid date format:', dateString);
           return null;
         }
         
-        console.log('📅 Final formatted date:', processedDateString);
         // Return the date in DD/MM/YYYY format as expected by the backend
         return processedDateString;
       }
@@ -171,8 +156,6 @@ const SignUpFashionDesigner = ({ navigation }) => {
       }
 
       // Get country code automatically
-      console.log('🌍 Using country code from state:', countryCode);
-      console.log('🌍 Selected country:', country);
       
       // Get the final country code to send to server
       let finalCountryCode = countryCode;
@@ -181,12 +164,9 @@ const SignUpFashionDesigner = ({ navigation }) => {
       if (!finalCountryCode && country) {
         const countryInfo = getCountryByName(country);
         if (countryInfo && countryInfo.phoneCode) {
-          console.log('🔍 Found country info:', countryInfo);
           finalCountryCode = countryInfo.phoneCode;
         }
       }
-      
-      console.log('🌍 Final country code to send:', finalCountryCode);
 
       // Prepare form data for API
       const formData = {
@@ -205,25 +185,32 @@ const SignUpFashionDesigner = ({ navigation }) => {
         imageFile: null,
       };
 
-      console.log('🚀 Creating fashion designer account with:', formData);
-
       setIsLoading(true);
 
       // Call the API
       const response = await authService.signupFashionDesigner(formData);
-      
-      console.log('✅ Account created successfully:', response);
 
-      // Show success alert
-      setSuccessAlert({
-        visible: true,
-        message: 'Account created successfully! Please check your email for verification.',
-        type: 'success',
-        title: 'Success'
-      });
+      // Show success message before navigating to verification
+      Alert.alert(
+        '🎉 Account Created Successfully!', 
+        'Your account has been created! Please check your email for the verification code to complete your registration.',
+        [
+          {
+            text: 'Continue to Verification',
+            onPress: () => {
+              // Navigate to email verification screen
+              navigation.navigate('EmailVerification', { 
+                email: email.trim().toLowerCase(),
+                userType: 'fashion-designer'
+              });
+            }
+          }
+        ]
+      );
 
     } catch (error) {
       // Log error for debugging
+      console.error('SignUpFashionDesigner.handleCreateAccount error:', error);
       formatErrorForLogging(error, 'SignUpFashionDesigner.handleCreateAccount');
       
       // Get user-friendly error message
@@ -248,12 +235,10 @@ const SignUpFashionDesigner = ({ navigation }) => {
 
   const handlePrivacyPolicy = () => {
     // Handle privacy policy navigation
-    console.log('Privacy Policy pressed');
   };
 
   const handleTermsConditions = () => {
     // Handle terms & conditions navigation
-    console.log('Terms & Conditions pressed');
   };
 
   return (
@@ -375,8 +360,6 @@ const SignUpFashionDesigner = ({ navigation }) => {
              placeholder="Country"
              value={country}
              onSelect={(countryName, phoneCode) => {
-               console.log('🌍 Country selected:', countryName);
-               console.log('🌍 Phone code received:', phoneCode);
                setCountry(countryName);
                setCountryCode(phoneCode);
              }}
@@ -473,17 +456,7 @@ const SignUpFashionDesigner = ({ navigation }) => {
         onClose={() => setErrorAlert({ ...errorAlert, visible: false })}
       />
       
-      {/* Custom Success Alert */}
-      <SuccessAlert
-        visible={successAlert.visible}
-        message={successAlert.message}
-        type={successAlert.type}
-        title={successAlert.title}
-        onClose={() => {
-          setSuccessAlert({ ...successAlert, visible: false });
-          navigation.navigate('Login');
-        }}
-      />
+
     </SafeAreaView>
   );
 };

@@ -28,6 +28,7 @@ const ERROR_MESSAGES = {
   REQUIRED_FIELDS: 'Please fill in all required fields.',
   INVALID_PHONE: 'Please enter a valid phone number.',
   INVALID_DATE: 'Please enter a valid date.',
+  INVALID_VERIFICATION_CODE: 'Invalid verification code. Please check your email and try again.',
   
   // Default error
   DEFAULT: 'Something went wrong. Please try again.',
@@ -74,6 +75,11 @@ export const getErrorMessage = (error) => {
     }
     if (serverMessage.includes('date') && serverMessage.includes('invalid')) {
       return ERROR_MESSAGES.INVALID_DATE;
+    }
+    if (serverMessage.includes('verification code') || 
+        (serverMessage.includes('invalid') && serverMessage.includes('code')) ||
+        (serverMessage.includes('already used') && serverMessage.includes('code'))) {
+      return ERROR_MESSAGES.INVALID_VERIFICATION_CODE;
     }
     
     // Return server message if it's user-friendly
@@ -141,6 +147,6 @@ export const formatErrorForLogging = (error, context = '') => {
     method: error.config?.method,
   };
   
-  console.error('🚨 Error logged:', errorInfo);
+  console.log('🚨 Error logged:', errorInfo);
   return errorInfo;
 };

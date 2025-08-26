@@ -67,23 +67,12 @@ const PasswordResetScreen = ({ navigation, route }) => {
     Alert.alert('Success', 'Verification code resent to your email');
   };
 
-  const handleBack = () => {
-    navigation.goBack();
-  };
-
   const handleBackToLogin = () => {
     navigation.navigate('Login');
   };
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={handleBack}>
-          <Text style={styles.backButtonText}>←</Text>
-        </TouchableOpacity>
-      </View>
-
       {/* Form Section */}
       <View style={styles.formContainer}>
         <Text style={styles.title}>Password Reset</Text>
@@ -134,21 +123,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#f5f5f5',
-  },
-  header: {
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 10,
-  },
-  backButton: {
-    width: 40,
-    height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  backButtonText: {
-    fontSize: 24,
-    color: '#333',
   },
 
   formContainer: {

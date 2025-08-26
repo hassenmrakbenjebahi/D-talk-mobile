@@ -16,10 +16,6 @@ const SetNewPasswordScreen = ({ navigation, route }) => {
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-  const handleBack = () => {
-    navigation.goBack();
-  };
-
   const handleResetPassword = () => {
     if (!newPassword.trim()) {
       Alert.alert('Error', 'Please enter a new password');
@@ -43,13 +39,6 @@ const SetNewPasswordScreen = ({ navigation, route }) => {
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={handleBack}>
-          <Text style={styles.backButtonText}>←</Text>
-        </TouchableOpacity>
-      </View>
-
       {/* Form Section */}
       <View style={styles.formContainer}>
         <Text style={styles.title}>Set New Password</Text>
@@ -111,21 +100,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#f5f5f5',
-  },
-  header: {
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 10,
-  },
-  backButton: {
-    width: 40,
-    height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  backButtonText: {
-    fontSize: 24,
-    color: '#333',
   },
 
   formContainer: {

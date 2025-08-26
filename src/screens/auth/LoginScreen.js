@@ -79,16 +79,13 @@ const LoginScreen = ({ navigation }) => {
 
       console.log('Login response:', response);
 
-      // Store user data and token (you might want to use AsyncStorage or secure storage)
-      // For now, we'll just navigate to the dashboard
-      
-      // Show success alert
-      setSuccessAlert({
-        visible: true,
-        message: 'Login successful!',
-        type: 'success',
-        title: 'Success'
-      });
+             // Show success alert
+       setSuccessAlert({
+         visible: true,
+         message: 'Login successful!',
+         type: 'success',
+         title: 'Success'
+       });
 
     } catch (error) {
       // Log error for debugging
@@ -240,17 +237,17 @@ const LoginScreen = ({ navigation }) => {
         onClose={() => setErrorAlert({ ...errorAlert, visible: false })}
       />
       
-      {/* Custom Success Alert */}
-      <SuccessAlert
-        visible={successAlert.visible}
-        message={successAlert.message}
-        type={successAlert.type}
-        title={successAlert.title}
-        onClose={() => {
-          setSuccessAlert({ ...successAlert, visible: false });
-          navigation.navigate('DashboardDesigner');
-        }}
-      />
+             {/* Custom Success Alert */}
+       <SuccessAlert
+         visible={successAlert.visible}
+         message={successAlert.message}
+         type={successAlert.type}
+         title={successAlert.title}
+         onClose={() => {
+           setSuccessAlert({ ...successAlert, visible: false });
+           navigation.navigate('DashboardDesigner');
+         }}
+       />
     </SafeAreaView>
   );
 };

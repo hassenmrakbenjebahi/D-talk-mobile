@@ -74,6 +74,8 @@ export const API_ENDPOINTS = {
     LOGIN: '/auth/login',
     FORGOT_PASSWORD: '/auth/forgot-password',
     RESET_PASSWORD: '/auth/reset-password',
+    VERIFY_EMAIL: '/auth/verification-code',
+    RESEND_VERIFICATION: '/auth/resend-verification',
   },
   DESIGNER: {
     DESIGNS: '/designer/designs',

@@ -38,6 +38,9 @@ import PasswordResetScreen from '../screens/auth/PasswordResetScreen';
 import SetNewPasswordScreen from '../screens/auth/SetNewPasswordScreen';
 import PasswordResetSuccessScreen from '../screens/auth/PasswordResetSuccessScreen';
 
+// Email Verification Screen
+import EmailVerificationScreen from '../screens/auth/EmailVerificationScreen';
+
 const Stack = createStackNavigator();
 
 const AppNavigator = () => {
@@ -84,6 +87,9 @@ const AppNavigator = () => {
         <Stack.Screen name="PasswordReset" component={PasswordResetScreen} />
         <Stack.Screen name="SetNewPassword" component={SetNewPasswordScreen} />
         <Stack.Screen name="PasswordResetSuccess" component={PasswordResetSuccessScreen} />
+        
+        {/* Email Verification */}
+        <Stack.Screen name="EmailVerification" component={EmailVerificationScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );
