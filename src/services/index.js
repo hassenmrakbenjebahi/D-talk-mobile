@@ -9,16 +9,24 @@ const apiClient = axios.create({
   headers: API_CONFIG.HEADERS,
 });
 
-// Request interceptor for logging
+// Request interceptor for logging and auth token
 apiClient.interceptors.request.use(
-  (config) => {
+  async (config) => {
+    // Import getAuthToken here to avoid circular dependencies
+    const { getAuthToken } = require('../utils');
+    const token = await getAuthToken();
+    
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    
     console.log('API Request:', config.method?.toUpperCase(), config.url);
     return config;
   },
-      (error) => {
-      console.log('Request Error:', error);
-      return Promise.reject(error);
-    }
+  (error) => {
+    console.log('Request Error:', error);
+    return Promise.reject(error);
+  }
 );
 
 // Response interceptor for error handling
@@ -100,7 +108,6 @@ class ApiService {
 class AuthService extends ApiService {
   async signupDesigner(formData) {
     try {
-      console.log('🚀 Starting signup request with data:', formData);
       
       // Create FormData for multipart/form-data request
       const data = new FormData();
@@ -129,8 +136,7 @@ class AuthService extends ApiService {
 
       // Use base URL constant
       const url = `${API_CONFIG.BASE_URL}${API_ENDPOINTS.AUTH.SIGNUP_DESIGNER}`;
-      console.log('📤 Sending FormData to:', url);
-      console.log('📤 FormData contents:', data);
+     
       
       // Use direct axios call with base URL
       const response = await axios.post(url, data, {
@@ -140,7 +146,6 @@ class AuthService extends ApiService {
         timeout: API_CONFIG.TIMEOUT,
       });
       
-      console.log('✅ Signup successful:', response.data);
       
       // Handle ResponseHandler format: { data, httpStatus, message }
       if (response.data && response.data.data) {
@@ -162,7 +167,6 @@ class AuthService extends ApiService {
 
   async signupFashionDesigner(formData) {
     try {
-      console.log('🚀 Starting fashion designer signup request with data:', formData);
       
       // Create FormData for multipart/form-data request
       const data = new FormData();
@@ -209,8 +213,7 @@ class AuthService extends ApiService {
 
       // Use base URL constant
       const url = `${API_CONFIG.BASE_URL}${API_ENDPOINTS.AUTH.SIGNUP_FASHION_DESIGNER}`;
-      console.log('📤 Sending FormData to:', url);
-      console.log('📤 FormData contents:', data);
+     
       
       // Use direct axios call with base URL
       const response = await axios.post(url, data, {
@@ -220,7 +223,6 @@ class AuthService extends ApiService {
         timeout: API_CONFIG.TIMEOUT,
       });
       
-      console.log('✅ Fashion Designer Signup successful:', response.data);
       
       // Handle ResponseHandler format: { data, httpStatus, message }
       if (response.data && response.data.data) {

@@ -13,8 +13,8 @@ import {
 } from 'react-native';
 import { COLORS } from '../../constants';
 import { authService } from '../../services';
-import { ErrorAlert, SuccessAlert } from '../../components';
-import { validateEmail, validatePassword, handleApiError, getErrorMessage, formatErrorForLogging, getErrorSeverity } from '../../utils';
+import { ErrorAlert } from '../../components';
+import { validateEmail, validatePassword, handleApiError, getErrorMessage, formatErrorForLogging, getErrorSeverity, handleLoginResponse, storeAuthToken, getDashboardByRole } from '../../utils';
 
 const LoginScreen = ({ navigation }) => {
   const [email, setEmail] = useState('');
@@ -30,13 +30,8 @@ const LoginScreen = ({ navigation }) => {
     title: 'Error'
   });
   
-  // Success Alert State
-  const [successAlert, setSuccessAlert] = useState({
-    visible: false,
-    message: '',
-    type: 'success',
-    title: 'Success'
-  });
+  // Store user role for navigation
+  const [userRole, setUserRole] = useState(null);
 
   const validateForm = () => {
     if (!email.trim()) {
@@ -54,10 +49,7 @@ const LoginScreen = ({ navigation }) => {
       return false;
     }
 
-    if (!validatePassword(password)) {
-      Alert.alert('Error', 'Password must be at least 8 characters long');
-      return false;
-    }
+ 
 
     return true;
   };
@@ -77,15 +69,22 @@ const LoginScreen = ({ navigation }) => {
 
       const response = await authService.login(credentials);
 
-      console.log('Login response:', response);
 
-             // Show success alert
-       setSuccessAlert({
-         visible: true,
-         message: 'Login successful!',
-         type: 'success',
-         title: 'Success'
-       });
+
+      // Handle login response and extract token and role
+      const { token, role } = handleLoginResponse(response);
+
+      // Store the authentication token
+      await storeAuthToken(token);
+
+      // Store user role for navigation
+      setUserRole(role);
+
+
+
+      // Navigate directly without showing success alert
+      const dashboardRoute = getDashboardByRole(role);
+      navigation.navigate(dashboardRoute);
 
     } catch (error) {
       // Log error for debugging
@@ -228,25 +227,13 @@ const LoginScreen = ({ navigation }) => {
         </View>
       </ScrollView>
       
-      {/* Custom Error Alert */}
-      <ErrorAlert
-        visible={errorAlert.visible}
-        message={errorAlert.message}
-        type={errorAlert.type}
-        title={errorAlert.title}
-        onClose={() => setErrorAlert({ ...errorAlert, visible: false })}
-      />
-      
-             {/* Custom Success Alert */}
-       <SuccessAlert
-         visible={successAlert.visible}
-         message={successAlert.message}
-         type={successAlert.type}
-         title={successAlert.title}
-         onClose={() => {
-           setSuccessAlert({ ...successAlert, visible: false });
-           navigation.navigate('DashboardDesigner');
-         }}
+             {/* Custom Error Alert */}
+       <ErrorAlert
+         visible={errorAlert.visible}
+         message={errorAlert.message}
+         type={errorAlert.type}
+         title={errorAlert.title}
+         onClose={() => setErrorAlert({ ...errorAlert, visible: false })}
        />
     </SafeAreaView>
   );

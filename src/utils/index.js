@@ -33,7 +33,8 @@ export const testNetworkConnection = async () => {
 
 // API Response Handler
 export const handleApiResponse = (response) => {
-  if (response && response.status === 'success') {
+  // Handle both formats: { status: 'success' } and { httpStatus: 'OK' }
+  if (response && (response.status === 'success' || response.httpStatus === 'OK')) {
     return response.data || response;
   }
   throw new Error(response.message || 'API request failed');
@@ -241,4 +242,114 @@ export const LIMITS = {
   MIN_PASSWORD: 8,
   MAX_FILE_SIZE: 10 * 1024 * 1024, // 10MB
   MAX_DOCUMENT_SIZE: 50 * 1024 * 1024, // 50MB
+};
+
+// Role-based navigation utilities
+export const USER_ROLES = {
+  DESIGNER: 'DESIGNER',
+  FASHION_DESIGNER: 'FASHION_DESIGNER',
+};
+
+export const getDashboardByRole = (role) => {
+  switch (role?.toUpperCase()) {
+    case USER_ROLES.DESIGNER:
+      return 'DashboardDesigner';
+    case USER_ROLES.FASHION_DESIGNER:
+      return 'FashionDesignerDashboard';
+    default:
+      console.warn('Unknown user role:', role);
+      return 'DashboardDesigner'; // Default fallback
+  }
+};
+
+// JWT Token utilities using AsyncStorage
+export const storeAuthToken = async (token) => {
+  try {
+    // Import AsyncStorage here to avoid circular dependencies
+    const AsyncStorage = require('@react-native-async-storage/async-storage').default;
+    await AsyncStorage.setItem(STORAGE_KEYS.AUTH_TOKEN, token);
+    console.log('✅ Auth token stored successfully in AsyncStorage');
+  } catch (error) {
+    console.error('❌ Error storing auth token:', error);
+    throw error;
+  }
+};
+
+export const getAuthToken = async () => {
+  try {
+    // Import AsyncStorage here to avoid circular dependencies
+    const AsyncStorage = require('@react-native-async-storage/async-storage').default;
+    const token = await AsyncStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
+    return token;
+  } catch (error) {
+    console.error('❌ Error retrieving auth token:', error);
+    return null;
+  }
+};
+
+export const clearAuthToken = async () => {
+  try {
+    // Import AsyncStorage here to avoid circular dependencies
+    const AsyncStorage = require('@react-native-async-storage/async-storage').default;
+    await AsyncStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN);
+    console.log('✅ Auth token cleared successfully from AsyncStorage');
+  } catch (error) {
+    console.error('❌ Error clearing auth token:', error);
+    throw error;
+  }
+};
+
+// Check if user is authenticated
+export const isAuthenticated = async () => {
+  try {
+    const token = await getAuthToken();
+    return !!token; // Returns true if token exists, false otherwise
+  } catch (error) {
+    console.error('❌ Error checking authentication status:', error);
+    return false;
+  }
+};
+
+// Login response handler
+export const handleLoginResponse = (response) => {
+  if (!response) {
+    throw new Error('No response received from login');
+  }
+
+
+  
+  // Handle both response formats:
+  // 1. Direct format: { token, role }
+  // 2. Nested format: { data: { token, role }, httpStatus, message }
+  let loginData;
+  
+  if (response.token && response.role) {
+    // Direct format - token and role are at the top level
+    loginData = response;
+  } else if (response.data && response.data.token && response.data.role) {
+    // Nested format - token and role are inside data object
+    loginData = response.data;
+  } else {
+    throw new Error('Invalid response format from server');
+  }
+  
+  if (!loginData.token) {
+    throw new Error('No authentication token received');
+  }
+
+  if (!loginData.role) {
+    throw new Error('No user role received');
+  }
+
+  // Validate role format
+  const validRoles = Object.values(USER_ROLES);
+  if (!validRoles.includes(loginData.role.toUpperCase())) {
+    console.warn('Unknown role received:', loginData.role);
+    // Don't throw error, just log warning and continue
+  }
+
+  return {
+    token: loginData.token,
+    role: loginData.role,
+  };
 };
