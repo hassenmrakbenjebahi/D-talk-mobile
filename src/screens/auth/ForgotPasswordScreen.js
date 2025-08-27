@@ -7,12 +7,15 @@ import {
   StyleSheet,
   SafeAreaView,
   Alert,
+  ActivityIndicator,
 } from 'react-native';
+import { authService } from '../../services';
 
 const ForgotPasswordScreen = ({ navigation }) => {
   const [email, setEmail] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  const handleResetPassword = () => {
+  const handleResetPassword = async () => {
     if (!email.trim()) {
       Alert.alert('Error', 'Please enter your email address');
       return;
@@ -23,8 +26,28 @@ const ForgotPasswordScreen = ({ navigation }) => {
       return;
     }
 
-    // Navigate to password reset verification screen
-    navigation.navigate('PasswordReset', { email: email.trim() });
+    setLoading(true);
+    
+    try {
+      await authService.forgotPassword(email.trim());
+      
+      // Navigate to password reset screen with the email
+      navigation.navigate('PasswordReset', { email: email.trim() });
+    } catch (error) {
+      console.log('Forgot password error:', error);
+      
+      let errorMessage = 'An error occurred while processing your request. Please try again.';
+      
+      if (error.response?.data?.message) {
+        errorMessage = error.response.data.message;
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+      
+      Alert.alert('Error', errorMessage);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleBackToLogin = () => {
@@ -50,8 +73,16 @@ const ForgotPasswordScreen = ({ navigation }) => {
           autoCorrect={false}
         />
 
-        <TouchableOpacity style={styles.resetButton} onPress={handleResetPassword}>
-          <Text style={styles.resetButtonText}>RESET PASSWORD</Text>
+        <TouchableOpacity 
+          style={[styles.resetButton, loading && styles.resetButtonDisabled]} 
+          onPress={handleResetPassword}
+          disabled={loading}
+        >
+          {loading ? (
+            <ActivityIndicator color="#fff" size="small" />
+          ) : (
+            <Text style={styles.resetButtonText}>RESET PASSWORD</Text>
+          )}
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.backToLoginButton} onPress={handleBackToLogin}>
@@ -119,6 +150,9 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#333',
     fontWeight: '500',
+  },
+  resetButtonDisabled: {
+    backgroundColor: '#666',
   },
 });
 

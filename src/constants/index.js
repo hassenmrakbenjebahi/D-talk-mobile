@@ -72,10 +72,12 @@ export const API_ENDPOINTS = {
     SIGNUP_DESIGNER: '/auth/signup-designer',
     SIGNUP_FASHION_DESIGNER: '/auth/signup-fashion-designer',
     LOGIN: '/auth/signin',
-    FORGOT_PASSWORD: '/auth/forgot-password',
+    FORGOT_PASSWORD: '/auth/forgot_password',
     RESET_PASSWORD: '/auth/reset-password',
     VERIFY_EMAIL: '/auth/verification-code',
     RESEND_VERIFICATION: '/auth/resend-verification',
+    VERIFY_RESET_CODE: '/auth/reset-code',
+    RESET_PASSWORD_MOBILE: '/auth/reset_password/mobile',
   },
   DESIGNER: {
     DESIGNS: '/designer/designs',

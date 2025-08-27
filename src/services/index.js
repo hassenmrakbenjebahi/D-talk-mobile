@@ -310,6 +310,26 @@ class AuthService extends ApiService {
       }
   }
 
+  async verifyResetCode(code) {
+    try {
+      const response = await this.post(API_ENDPOINTS.AUTH.VERIFY_RESET_CODE, { code });
+      return response;
+    } catch (error) {
+      console.log('Verify Reset Code Error:', error);
+      throw error;
+    }
+  }
+
+  async resetPasswordByCode(code, newPassword) {
+    try {
+      const response = await this.put(API_ENDPOINTS.AUTH.RESET_PASSWORD_MOBILE, { code, newPassword });
+      return response;
+    } catch (error) {
+      console.log('Reset Password By Code Error:', error);
+      throw error;
+    }
+  }
+
 
 }
 

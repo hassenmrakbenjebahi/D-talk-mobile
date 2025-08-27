@@ -7,16 +7,19 @@ import {
   StyleSheet,
   SafeAreaView,
   Alert,
+  ActivityIndicator,
 } from 'react-native';
+import { authService } from '../../services';
 
 const SetNewPasswordScreen = ({ navigation, route }) => {
-  const { email } = route.params || { email: 'user@example.com' };
+  const { email, resetCode } = route.params || { email: 'user@example.com', resetCode: '' };
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
 
-  const handleResetPassword = () => {
+  const handleResetPassword = async () => {
     if (!newPassword.trim()) {
       Alert.alert('Error', 'Please enter a new password');
       return;
@@ -32,9 +35,41 @@ const SetNewPasswordScreen = ({ navigation, route }) => {
       return;
     }
 
-    // Here you would typically update the password with your backend
-    // For now, we'll just navigate to the success screen
-    navigation.navigate('PasswordResetSuccess');
+    if (!resetCode) {
+      Alert.alert('Error', 'Reset code is missing. Please try again.');
+      return;
+    }
+
+    setLoading(true);
+    
+    try {
+      await authService.resetPasswordByCode(resetCode, newPassword.trim());
+      
+      Alert.alert(
+        'Success',
+        'Your password has been reset successfully!',
+        [
+          {
+            text: 'OK',
+            onPress: () => navigation.navigate('PasswordResetSuccess'),
+          },
+        ]
+      );
+    } catch (error) {
+      console.log('Reset password error:', error);
+      
+      let errorMessage = 'Failed to reset password. Please try again.';
+      
+      if (error.response?.data?.message) {
+        errorMessage = error.response.data.message;
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+      
+      Alert.alert('Error', errorMessage);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -88,8 +123,16 @@ const SetNewPasswordScreen = ({ navigation, route }) => {
           </TouchableOpacity>
         </View>
 
-        <TouchableOpacity style={styles.resetButton} onPress={handleResetPassword}>
-          <Text style={styles.resetButtonText}>RESET PASSWORD</Text>
+        <TouchableOpacity 
+          style={[styles.resetButton, loading && styles.resetButtonDisabled]} 
+          onPress={handleResetPassword}
+          disabled={loading}
+        >
+          {loading ? (
+            <ActivityIndicator color="#fff" size="small" />
+          ) : (
+            <Text style={styles.resetButtonText}>RESET PASSWORD</Text>
+          )}
         </TouchableOpacity>
       </View>
     </SafeAreaView>
@@ -156,6 +199,9 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: 'bold',
     letterSpacing: 1,
+  },
+  resetButtonDisabled: {
+    backgroundColor: '#666',
   },
 });
 

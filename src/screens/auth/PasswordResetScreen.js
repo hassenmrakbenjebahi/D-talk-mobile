@@ -8,12 +8,15 @@ import {
   SafeAreaView,
   Alert,
   Keyboard,
+  ActivityIndicator,
 } from 'react-native';
+import { authService } from '../../services';
 
 const PasswordResetScreen = ({ navigation, route }) => {
   const { email } = route.params || { email: 'user@example.com' };
   const [code, setCode] = useState(['', '', '', '', '', '']);
   const [timer, setTimer] = useState(30);
+  const [loading, setLoading] = useState(false);
   const inputRefs = useRef([]);
 
   useEffect(() => {
@@ -47,24 +50,59 @@ const PasswordResetScreen = ({ navigation, route }) => {
     }
   };
 
-  const handleContinue = () => {
+  const handleContinue = async () => {
     const fullCode = code.join('');
     if (fullCode.length !== 6) {
       Alert.alert('Error', 'Please enter the complete 6-digit code');
       return;
     }
 
-    // Here you would typically verify the code with your backend
-    // For now, we'll just navigate to the next screen
-    navigation.navigate('SetNewPassword', { email });
+    setLoading(true);
+    
+    try {
+      await authService.verifyResetCode(fullCode);
+      
+      // Code verification successful, navigate to set new password
+      navigation.navigate('SetNewPassword', { email, resetCode: fullCode });
+    } catch (error) {
+      console.log('Verify reset code error:', error);
+      
+      let errorMessage = 'Invalid reset code. Please try again.';
+      
+      if (error.response?.data?.message) {
+        errorMessage = error.response.data.message;
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+      
+      Alert.alert('Error', errorMessage);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleResend = () => {
+  const handleResend = async () => {
     if (timer > 0) return;
     
-    setTimer(30);
-    setCode(['', '', '', '', '', '']);
-    Alert.alert('Success', 'Verification code resent to your email');
+    try {
+      await authService.forgotPassword(email);
+      
+      setTimer(30);
+      setCode(['', '', '', '', '', '']);
+      Alert.alert('Success', 'Verification code resent to your email');
+    } catch (error) {
+      console.log('Resend code error:', error);
+      
+      let errorMessage = 'Failed to resend verification code. Please try again.';
+      
+      if (error.response?.data?.message) {
+        errorMessage = error.response.data.message;
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+      
+      Alert.alert('Error', errorMessage);
+    }
   };
 
   const handleBackToLogin = () => {
@@ -97,8 +135,16 @@ const PasswordResetScreen = ({ navigation, route }) => {
           ))}
         </View>
 
-        <TouchableOpacity style={styles.continueButton} onPress={handleContinue}>
-          <Text style={styles.continueButtonText}>CONTINUE</Text>
+        <TouchableOpacity 
+          style={[styles.continueButton, loading && styles.continueButtonDisabled]} 
+          onPress={handleContinue}
+          disabled={loading}
+        >
+          {loading ? (
+            <ActivityIndicator color="#fff" size="small" />
+          ) : (
+            <Text style={styles.continueButtonText}>CONTINUE</Text>
+          )}
         </TouchableOpacity>
 
         <TouchableOpacity 
@@ -197,6 +243,9 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#333',
     fontWeight: '500',
+  },
+  continueButtonDisabled: {
+    backgroundColor: '#666',
   },
 });
 
