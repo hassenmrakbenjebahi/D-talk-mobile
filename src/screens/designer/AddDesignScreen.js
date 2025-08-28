@@ -26,6 +26,8 @@ const AddDesignScreen = ({ navigation }) => {
     fieldTitles: [],
   });
   
+  const [errors, setErrors] = useState({});
+  const [touched, setTouched] = useState({});
   const [imageFile, setImageFile] = useState(null);
   const [originFile, setOriginFile] = useState(null);
   const [newTag, setNewTag] = useState('');
@@ -34,6 +36,68 @@ const AddDesignScreen = ({ navigation }) => {
   const [showSuccessAlert, setShowSuccessAlert] = useState(false);
   const [showErrorAlert, setShowErrorAlert] = useState(false);
   const [alertMessage, setAlertMessage] = useState('');
+  const [isOriginFileRequired, setIsOriginFileRequired] = useState(false);
+
+  // Input validation functions
+  const validateField = (name, value) => {
+    switch (name) {
+      case 'name':
+        if (!value.trim()) return 'Design name is required';
+        if (value.trim().length < 3) return 'Design name must be at least 3 characters';
+        if (value.trim().length > 50) return 'Design name must be less than 50 characters';
+        return '';
+      case 'description':
+        if (value.trim().length > 50) return 'Description must be less than 50 characters';
+        return '';
+      case 'price':
+        if (!value.trim()) return 'Price is required';
+        const price = parseFloat(value);
+        if (isNaN(price) || price <= 0) return 'Please enter a valid price';
+        if (price > 999999) return 'Price must be less than $1,000,000';
+        return '';
+      case 'originFile':
+        if (isOriginFileRequired && !originFile) return 'Origin file is required';
+        return '';
+      default:
+        return '';
+    }
+  };
+
+  // Handle input changes with validation
+  const handleInputChange = (name, value) => {
+    setFormData(prev => ({ ...prev, [name]: value }));
+    
+    // Clear error when user starts typing
+    if (errors[name]) {
+      setErrors(prev => ({ ...prev, [name]: '' }));
+    }
+  };
+
+  // Handle input blur (mark as touched and validate)
+  const handleInputBlur = (name) => {
+    setTouched(prev => ({ ...prev, [name]: true }));
+    const error = validateField(name, formData[name]);
+    setErrors(prev => ({ ...prev, [name]: error }));
+  };
+
+  // Format price input
+  const formatPrice = (text) => {
+    // Remove all non-numeric characters except decimal point
+    const cleaned = text.replace(/[^0-9.]/g, '');
+    
+    // Ensure only one decimal point
+    const parts = cleaned.split('.');
+    if (parts.length > 2) {
+      return parts[0] + '.' + parts.slice(1).join('');
+    }
+    
+    // Limit to 2 decimal places
+    if (parts.length === 2 && parts[1].length > 2) {
+      return parts[0] + '.' + parts[1].substring(0, 2);
+    }
+    
+    return cleaned;
+  };
 
   const pickImage = async () => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -48,13 +112,16 @@ const AddDesignScreen = ({ navigation }) => {
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
       allowsEditing: true,
       aspect: [4, 3],
-      quality: 1.0, // Use maximum quality to avoid format issues
+      quality: 1.0,
       allowsMultipleSelection: false,
     });
 
     if (!result.canceled) {
-      console.log('📸 Image picker result:', result.assets[0]);
       setImageFile(result.assets[0]);
+      // Clear image error if exists
+      if (errors.imageFile) {
+        setErrors(prev => ({ ...prev, imageFile: '' }));
+      }
     }
   };
 
@@ -62,18 +129,16 @@ const AddDesignScreen = ({ navigation }) => {
     try {
       const result = await DocumentPicker.getDocumentAsync({
         type: [
-          'application/postscript', // AI files
-          'image/vnd.adobe.photoshop', // PSD files
-          'application/octet-stream' // Fallback
+          'application/postscript',
+          'image/vnd.adobe.photoshop',
+          'application/octet-stream'
         ],
         copyToCacheDirectory: true,
       });
 
       if (!result.canceled) {
         const file = result.assets[0];
-        console.log('📄 Document picker result:', file);
         
-        // Validate the file format
         const { validateDocumentFile } = require('../../utils');
         const validation = validateDocumentFile(file);
         
@@ -84,9 +149,12 @@ const AddDesignScreen = ({ navigation }) => {
         }
         
         setOriginFile(file);
+        // Clear origin file error if exists
+        if (errors.originFile) {
+          setErrors(prev => ({ ...prev, originFile: '' }));
+        }
       }
     } catch (err) {
-      console.error('Document picker error:', err);
       setAlertMessage('Failed to pick document');
       setShowErrorAlert(true);
     }
@@ -94,58 +162,80 @@ const AddDesignScreen = ({ navigation }) => {
 
   const addTag = () => {
     if (newTag.trim() && formData.tagNames.length < 5) {
-      setFormData({
-        ...formData,
-        tagNames: [...formData.tagNames, newTag.trim()]
-      });
+      const trimmedTag = newTag.trim();
+      // Check for duplicate tags
+      if (formData.tagNames.includes(trimmedTag)) {
+        setAlertMessage('This tag already exists');
+        setShowErrorAlert(true);
+        return;
+      }
+      
+      setFormData(prev => ({
+        ...prev,
+        tagNames: [...prev.tagNames, trimmedTag]
+      }));
       setNewTag('');
     }
   };
 
   const removeTag = (index) => {
-    setFormData({
-      ...formData,
-      tagNames: formData.tagNames.filter((_, i) => i !== index)
-    });
+    setFormData(prev => ({
+      ...prev,
+      tagNames: prev.tagNames.filter((_, i) => i !== index)
+    }));
   };
 
   const addFieldTitle = () => {
     if (newFieldTitle.trim() && formData.fieldTitles.length < 3) {
-      setFormData({
-        ...formData,
-        fieldTitles: [...formData.fieldTitles, newFieldTitle.trim()]
-      });
+      const trimmedField = newFieldTitle.trim();
+      // Check for duplicate field titles
+      if (formData.fieldTitles.includes(trimmedField)) {
+        setAlertMessage('This field title already exists');
+        setShowErrorAlert(true);
+        return;
+      }
+      
+      setFormData(prev => ({
+        ...prev,
+        fieldTitles: [...prev.fieldTitles, trimmedField]
+      }));
       setNewFieldTitle('');
     }
   };
 
   const removeFieldTitle = (index) => {
-    setFormData({
-      ...formData,
-      fieldTitles: formData.fieldTitles.filter((_, i) => i !== index)
-    });
+    setFormData(prev => ({
+      ...prev,
+      fieldTitles: prev.fieldTitles.filter((_, i) => i !== index)
+    }));
   };
 
   const validateForm = () => {
-    if (!formData.name.trim()) {
-      setAlertMessage('Design name is required');
-      setShowErrorAlert(true);
-      return false;
-    }
+    const newErrors = {};
+    
+    // Validate all fields
+    newErrors.name = validateField('name', formData.name);
+    newErrors.description = validateField('description', formData.description);
+    newErrors.price = validateField('price', formData.price);
+    newErrors.originFile = validateField('originFile');
     
     if (!imageFile) {
-      setAlertMessage('Please upload a design image');
-      setShowErrorAlert(true);
-      return false;
+      newErrors.imageFile = 'Please upload a design image';
     }
-
-    if (!formData.price || parseFloat(formData.price) <= 0) {
-      setAlertMessage('Please enter a valid price');
-      setShowErrorAlert(true);
-      return false;
-    }
-
-    return true;
+    
+    setErrors(newErrors);
+    
+    // Mark all fields as touched
+    setTouched({
+      name: true,
+      description: true,
+      price: true,
+      imageFile: true,
+      originFile: true,
+    });
+    
+    // Check if there are any errors
+    return !Object.values(newErrors).some(error => error !== '');
   };
 
   const handleSubmit = async () => {
@@ -156,7 +246,6 @@ const AddDesignScreen = ({ navigation }) => {
     setIsLoading(true);
 
     try {
-      // Prepare design data for API
       const designData = {
         name: formData.name.trim(),
         description: formData.description.trim(),
@@ -167,36 +256,12 @@ const AddDesignScreen = ({ navigation }) => {
         originFile: originFile,
       };
 
-      console.log('📤 Submitting design data:', {
-        name: designData.name,
-        description: designData.description,
-        price: designData.price,
-        tagNames: designData.tagNames,
-        fieldTitles: designData.fieldTitles,
-        imageFile: imageFile ? {
-          uri: imageFile.uri,
-          type: imageFile.mimeType,
-          name: imageFile.fileName || imageFile.uri.split('/').pop()
-        } : null,
-        originFile: originFile ? {
-          uri: originFile.uri,
-          type: originFile.mimeType,
-          name: originFile.name
-        } : null
-      });
-
-      // Call the API
       const response = await designService.addDesign(designData);
 
-      console.log('Design submission response:', response);
-
-      // Show success alert
       setAlertMessage('Design submitted successfully!');
       setShowSuccessAlert(true);
 
     } catch (error) {
-      console.error('Design submission error:', error);
-      
       const errorMessage = handleApiError(error);
       setAlertMessage(errorMessage);
       setShowErrorAlert(true);
@@ -222,6 +287,15 @@ const AddDesignScreen = ({ navigation }) => {
       </TouchableOpacity>
     </View>
   );
+
+  const renderError = (fieldName) => {
+    if (touched[fieldName] && errors[fieldName]) {
+      return (
+        <Text style={styles.errorText}>{errors[fieldName]}</Text>
+      );
+    }
+    return null;
+  };
 
   return (
     <View style={styles.container}>
@@ -255,47 +329,69 @@ const AddDesignScreen = ({ navigation }) => {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Design Name *</Text>
           <TextInput
-            style={styles.input}
+            style={[
+              styles.input,
+              touched.name && errors.name && styles.inputError
+            ]}
             value={formData.name}
-            onChangeText={(text) => setFormData({...formData, name: text})}
-            placeholder="Enter design name (max 50 characters)"
+            onChangeText={(text) => handleInputChange('name', text)}
+            onBlur={() => handleInputBlur('name')}
+            placeholder="Enter design name (3-50 characters)"
             maxLength={50}
           />
+          {renderError('name')}
         </View>
 
         {/* Description */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Description</Text>
           <TextInput
-            style={[styles.input, styles.textArea]}
+            style={[
+              styles.input,
+              styles.textArea,
+              touched.description && errors.description && styles.inputError
+            ]}
             value={formData.description}
-            onChangeText={(text) => setFormData({...formData, description: text})}
+            onChangeText={(text) => handleInputChange('description', text)}
+            onBlur={() => handleInputBlur('description')}
             placeholder="Describe your design (max 50 characters)"
             maxLength={50}
             multiline
             numberOfLines={3}
           />
+          {renderError('description')}
         </View>
 
         {/* Price */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Price *</Text>
-          <View style={styles.priceContainer}>
+          <View style={[
+            styles.priceContainer,
+            touched.price && errors.price && styles.inputError
+          ]}>
             <Text style={styles.currencySymbol}>$</Text>
             <TextInput
               style={styles.priceInput}
               value={formData.price}
-              onChangeText={(text) => setFormData({...formData, price: text})}
+              onChangeText={(text) => handleInputChange('price', formatPrice(text))}
+              onBlur={() => handleInputBlur('price')}
               placeholder="0.00"
               keyboardType="numeric"
             />
           </View>
+          {renderError('price')}
         </View>
 
         {/* Design Image */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Design Image *</Text>
-          <TouchableOpacity style={styles.uploadButton} onPress={pickImage}>
+          <TouchableOpacity 
+            style={[
+              styles.uploadButton,
+              touched.imageFile && errors.imageFile && styles.uploadButtonError
+            ]} 
+            onPress={pickImage}
+          >
             {imageFile ? (
               <Image source={{ uri: imageFile.uri }} style={styles.uploadedImage} />
             ) : (
@@ -305,13 +401,32 @@ const AddDesignScreen = ({ navigation }) => {
               </View>
             )}
           </TouchableOpacity>
+          {renderError('imageFile')}
         </View>
 
         {/* Origin File */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Origin File (Optional)</Text>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>
+              Origin File {isOriginFileRequired ? '*' : '(Optional)'}
+            </Text>
+            <TouchableOpacity 
+              style={styles.requiredToggle}
+              onPress={() => setIsOriginFileRequired(!isOriginFileRequired)}
+            >
+              <Text style={styles.requiredToggleText}>
+                {isOriginFileRequired ? 'Required' : 'Optional'}
+              </Text>
+            </TouchableOpacity>
+          </View>
           <Text style={styles.sectionSubtitle}>Only AI (.ai) and PSD (.psd) files are allowed</Text>
-          <TouchableOpacity style={styles.uploadButton} onPress={pickOriginFile}>
+          <TouchableOpacity 
+            style={[
+              styles.uploadButton,
+              touched.originFile && errors.originFile && styles.uploadButtonError
+            ]} 
+            onPress={pickOriginFile}
+          >
             {originFile ? (
               <View style={styles.fileContainer}>
                 <MaterialIcons name="description" size={32} color="#8B4513" />
@@ -326,6 +441,7 @@ const AddDesignScreen = ({ navigation }) => {
               </View>
             )}
           </TouchableOpacity>
+          {renderError('originFile')}
         </View>
 
         {/* Tags */}
@@ -338,9 +454,13 @@ const AddDesignScreen = ({ navigation }) => {
               onChangeText={setNewTag}
               placeholder="Add a tag"
               onSubmitEditing={addTag}
+              maxLength={20}
             />
             <TouchableOpacity 
-              style={styles.addTagButton}
+              style={[
+                styles.addTagButton,
+                (!newTag.trim() || formData.tagNames.length >= 5) && styles.addTagButtonDisabled
+              ]}
               onPress={addTag}
               disabled={!newTag.trim() || formData.tagNames.length >= 5}
             >
@@ -350,6 +470,7 @@ const AddDesignScreen = ({ navigation }) => {
           <View style={styles.tagsContainer}>
             {formData.tagNames.map(renderTag)}
           </View>
+          <Text style={styles.helperText}>{formData.tagNames.length}/5 tags</Text>
         </View>
 
         {/* Field Titles */}
@@ -362,9 +483,13 @@ const AddDesignScreen = ({ navigation }) => {
               onChangeText={setNewFieldTitle}
               placeholder="Add a field title"
               onSubmitEditing={addFieldTitle}
+              maxLength={30}
             />
             <TouchableOpacity 
-              style={styles.addTagButton}
+              style={[
+                styles.addTagButton,
+                (!newFieldTitle.trim() || formData.fieldTitles.length >= 3) && styles.addTagButtonDisabled
+              ]}
               onPress={addFieldTitle}
               disabled={!newFieldTitle.trim() || formData.fieldTitles.length >= 3}
             >
@@ -374,6 +499,7 @@ const AddDesignScreen = ({ navigation }) => {
           <View style={styles.tagsContainer}>
             {formData.fieldTitles.map(renderFieldTitle)}
           </View>
+          <Text style={styles.helperText}>{formData.fieldTitles.length}/3 field titles</Text>
         </View>
 
         <View style={styles.bottomPadding} />
@@ -464,6 +590,23 @@ const styles = StyleSheet.create({
     color: '#333',
     marginBottom: 8,
   },
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  requiredToggle: {
+    backgroundColor: '#8B4513',
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  requiredToggleText: {
+    color: '#fff',
+    fontSize: 12,
+    fontWeight: '500',
+  },
   sectionSubtitle: {
     fontSize: 12,
     color: '#666',
@@ -478,6 +621,10 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     fontSize: 16,
     backgroundColor: '#fff',
+  },
+  inputError: {
+    borderColor: '#ff4444',
+    borderWidth: 2,
   },
   textArea: {
     height: 80,
@@ -510,6 +657,10 @@ const styles = StyleSheet.create({
     padding: 20,
     alignItems: 'center',
     backgroundColor: '#fafafa',
+  },
+  uploadButtonError: {
+    borderColor: '#ff4444',
+    borderWidth: 2,
   },
   uploadPlaceholder: {
     alignItems: 'center',
@@ -567,6 +718,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  addTagButtonDisabled: {
+    backgroundColor: '#ccc',
+  },
   tagsContainer: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -597,6 +751,18 @@ const styles = StyleSheet.create({
   fieldText: {
     fontSize: 14,
     color: '#2e7d32',
+  },
+  errorText: {
+    color: '#ff4444',
+    fontSize: 12,
+    marginTop: 4,
+    fontWeight: '500',
+  },
+  helperText: {
+    color: '#666',
+    fontSize: 12,
+    marginTop: 8,
+    fontStyle: 'italic',
   },
   bottomPadding: {
     height: 20,

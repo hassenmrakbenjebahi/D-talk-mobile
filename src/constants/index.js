@@ -91,6 +91,9 @@ export const API_ENDPOINTS = {
     GET_BY_ID: '/design',
     UPDATE: '/design',
     DELETE: '/design',
+    MY_DESIGNS: '/design/designer/my-designs',
+    APPROVED: '/design/designs-approved',
+    PENDING: '/design/designs-pending',
   },
 };
 

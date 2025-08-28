@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -7,92 +7,234 @@ import {
   TouchableOpacity,
   Image,
   FlatList,
+  ActivityIndicator,
+  RefreshControl,
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
+import { designService } from '../../services/designService';
+import { handleApiError } from '../../utils';
+import { ErrorAlert } from '../../components';
 
 const MyDesignsScreen = ({ navigation }) => {
   const [selectedFilter, setSelectedFilter] = useState('all');
+  const [allDesigns, setAllDesigns] = useState([]);
+  const [approvedDesigns, setApprovedDesigns] = useState([]);
+  const [pendingDesigns, setPendingDesigns] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [currentPage, setCurrentPage] = useState(0);
+  const [hasMorePages, setHasMorePages] = useState(true);
+  const [showErrorAlert, setShowErrorAlert] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
 
   const filters = [
     { id: 'all', label: 'All Designs' },
-    { id: 'active', label: 'Active' },
-    { id: 'pending', label: 'Pending' },
-    { id: 'rejected', label: 'Rejected' },
+    { id: 'ACTIVE', label: 'Active' },
+    { id: 'ON_HOLD', label: 'On Hold' },
   ];
 
-  const designs = [
-    {
-      id: '1',
-      title: 'Elegant Summer Dress',
-      category: 'Dresses',
-      status: 'active',
-      price: '$45.00',
-      sales: 23,
-      image: require('../../../assets/images/designs/elegant.png'),
-      description: 'A beautiful summer dress with elegant design and comfortable fit.',
-      tags: ['Summer', 'Elegant', 'Comfortable', 'Fashion'],
-      createdAt: '2024-01-15',
-      lastUpdated: '2024-01-20',
-    },
-    {
-      id: '2',
-      title: 'Bold Street Style',
-      category: 'Streetwear',
-      status: 'pending',
-      price: '$35.00',
-      sales: 0,
-      image: require('../../../assets/images/designs/bold.png'),
-      description: 'Bold and trendy streetwear design with urban appeal.',
-      tags: ['Streetwear', 'Bold', 'Urban', 'Trendy'],
-      createdAt: '2024-01-18',
-      lastUpdated: '2024-01-19',
-    },
-    {
-      id: '3',
-      title: 'Minimalist Collection',
-      category: 'Casual',
-      status: 'active',
-      price: '$28.00',
-      sales: 15,
-      image: require('../../../assets/images/designs/minimalist.png'),
-      description: 'Clean and simple minimalist design for everyday wear.',
-      tags: ['Minimalist', 'Casual', 'Simple', 'Everyday'],
-      createdAt: '2024-01-10',
-      lastUpdated: '2024-01-15',
-    },
-    {
-      id: '4',
-      title: 'Retro Vibes',
-      category: 'Vintage',
-      status: 'rejected',
-      price: '$42.00',
-      sales: 0,
-      image: require('../../../assets/images/designs/retro.png'),
-      description: 'Vintage-inspired design with retro aesthetics.',
-      tags: ['Vintage', 'Retro', 'Classic', 'Nostalgic'],
-      createdAt: '2024-01-12',
-      lastUpdated: '2024-01-14',
-    },
-  ];
+  // Load all designs from API
+  const loadAllDesigns = useCallback(async (page = 0, refresh = false) => {
+    try {
+      if (refresh) {
+        setRefreshing(true);
+      } else if (page === 0) {
+        setLoading(true);
+      } else {
+        setLoadingMore(true);
+      }
 
-  const filteredDesigns = designs.filter(design => 
-    selectedFilter === 'all' ? true : design.status === selectedFilter
-  );
+      const response = await designService.getMyDesigns(page);
+      
+      if (response && response.content) {
+        const newDesigns = response.content;
+        
+        if (page === 0 || refresh) {
+          setAllDesigns(newDesigns);
+        } else {
+          setAllDesigns(prev => [...prev, ...newDesigns]);
+        }
+        
+        setCurrentPage(page);
+        setHasMorePages(!response.last);
+      }
+    } catch (error) {
+      const errorMsg = handleApiError(error);
+      setErrorMessage(errorMsg);
+      setShowErrorAlert(true);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+      setLoadingMore(false);
+    }
+  }, []);
+
+  // Load approved designs from API
+  const loadApprovedDesigns = useCallback(async (page = 0, refresh = false) => {
+    try {
+      if (refresh) {
+        setRefreshing(true);
+      } else if (page === 0) {
+        setLoading(true);
+      } else {
+        setLoadingMore(true);
+      }
+
+      const response = await designService.getApprovedDesigns(page);
+      
+      if (response && response.content) {
+        const newDesigns = response.content;
+        
+        if (page === 0 || refresh) {
+          setApprovedDesigns(newDesigns);
+        } else {
+          setApprovedDesigns(prev => [...prev, ...newDesigns]);
+        }
+        
+        setCurrentPage(page);
+        setHasMorePages(!response.last);
+      }
+    } catch (error) {
+      const errorMsg = handleApiError(error);
+      setErrorMessage(errorMsg);
+      setShowErrorAlert(true);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+      setLoadingMore(false);
+    }
+  }, []);
+
+  // Load pending designs from API
+  const loadPendingDesigns = useCallback(async (page = 0, refresh = false) => {
+    try {
+      if (refresh) {
+        setRefreshing(true);
+      } else if (page === 0) {
+        setLoading(true);
+      } else {
+        setLoadingMore(true);
+      }
+
+      const response = await designService.getPendingDesigns(page);
+      
+      if (response && response.content) {
+        const newDesigns = response.content;
+        
+        if (page === 0 || refresh) {
+          setPendingDesigns(newDesigns);
+        } else {
+          setPendingDesigns(prev => [...prev, ...newDesigns]);
+        }
+        
+        setCurrentPage(page);
+        setHasMorePages(!response.last);
+      }
+    } catch (error) {
+      const errorMsg = handleApiError(error);
+      setErrorMessage(errorMsg);
+      setShowErrorAlert(true);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+      setLoadingMore(false);
+    }
+  }, []);
+
+  // Load more designs based on selected filter
+  const loadMoreDesigns = useCallback(() => {
+    if (!loadingMore && hasMorePages) {
+      switch (selectedFilter) {
+        case 'all':
+          loadAllDesigns(currentPage + 1);
+          break;
+        case 'ACTIVE':
+          loadApprovedDesigns(currentPage + 1);
+          break;
+        case 'ON_HOLD':
+          loadPendingDesigns(currentPage + 1);
+          break;
+      }
+    }
+  }, [loadingMore, hasMorePages, currentPage, selectedFilter, loadAllDesigns, loadApprovedDesigns, loadPendingDesigns]);
+
+  // Refresh designs based on selected filter
+  const onRefresh = useCallback(() => {
+    switch (selectedFilter) {
+      case 'all':
+        loadAllDesigns(0, true);
+        break;
+      case 'ACTIVE':
+        loadApprovedDesigns(0, true);
+        break;
+      case 'ON_HOLD':
+        loadPendingDesigns(0, true);
+        break;
+    }
+  }, [selectedFilter, loadAllDesigns, loadApprovedDesigns, loadPendingDesigns]);
+
+
+
+  // Initial load
+  useEffect(() => {
+    loadAllDesigns(0);
+  }, [loadAllDesigns]);
+
+  // Handle filter change
+  useEffect(() => {
+    setCurrentPage(0);
+    setHasMorePages(true);
+    
+    switch (selectedFilter) {
+      case 'all':
+        if (allDesigns.length === 0) {
+          loadAllDesigns(0);
+        }
+        break;
+      case 'ACTIVE':
+        if (approvedDesigns.length === 0) {
+          loadApprovedDesigns(0);
+        }
+        break;
+      case 'ON_HOLD':
+        if (pendingDesigns.length === 0) {
+          loadPendingDesigns(0);
+        }
+        break;
+    }
+  }, [selectedFilter, allDesigns.length, approvedDesigns.length, pendingDesigns.length, loadAllDesigns, loadApprovedDesigns, loadPendingDesigns]);
+
+  // Get current designs based on selected filter
+  const getCurrentDesigns = () => {
+    switch (selectedFilter) {
+      case 'all':
+        return allDesigns;
+      case 'ACTIVE':
+        return approvedDesigns;
+      case 'ON_HOLD':
+        return pendingDesigns;
+      default:
+        return allDesigns;
+    }
+  };
 
   const getStatusColor = (status) => {
     switch (status) {
-      case 'active': return '#4CAF50';
-      case 'pending': return '#FF9800';
-      case 'rejected': return '#F44336';
+      case 'ACTIVE': return '#4CAF50';
+      case 'ON_HOLD': return '#FF9800';
+      case 'REJECTED': return '#F44336';
+      case 'PENDING': return '#2196F3';
       default: return '#666';
     }
   };
 
   const getStatusText = (status) => {
     switch (status) {
-      case 'active': return 'Active';
-      case 'pending': return 'Pending Review';
-      case 'rejected': return 'Rejected';
+      case 'ACTIVE': return 'Active';
+      case 'ON_HOLD': return 'On Hold';
+      case 'REJECTED': return 'Rejected';
+      case 'PENDING': return 'Pending';
       default: return 'Unknown';
     }
   };
@@ -102,13 +244,19 @@ const MyDesignsScreen = ({ navigation }) => {
       style={styles.designCard}
       onPress={() => navigation.navigate('DetailDesignScreen', { design: item })}
     >
-      <Image source={item.image} style={styles.designImage} />
+      <Image 
+        source={{ 
+          uri: `http://192.168.178.88:8089/api/v1/design/images/${item.imagePath}` 
+        }} 
+        style={styles.designImage}
+        defaultSource={require('../../../assets/images/designs/elegant.png')}
+      />
       <View style={styles.designInfo}>
-        <Text style={styles.designTitle}>{item.title}</Text>
-        <Text style={styles.designCategory}>{item.category}</Text>
+        <Text style={styles.designTitle}>{item.name}</Text>
+        <Text style={styles.designCategory}>{item.description || 'Design'}</Text>
         <View style={styles.designStats}>
-          <Text style={styles.designPrice}>{item.price}</Text>
-          <Text style={styles.designSales}>{item.sales} sales</Text>
+          <Text style={styles.designPrice}>${item.price}</Text>
+          <Text style={styles.designSales}>{item.tags?.length || 0} tags</Text>
         </View>
         <View style={[styles.statusBadge, { backgroundColor: getStatusColor(item.status) }]}>
           <Text style={styles.statusText}>{getStatusText(item.status)}</Text>
@@ -116,6 +264,34 @@ const MyDesignsScreen = ({ navigation }) => {
       </View>
     </TouchableOpacity>
   );
+
+  const renderLoadingFooter = () => {
+    if (!loadingMore) return null;
+    
+    return (
+      <View style={styles.loadingFooter}>
+        <ActivityIndicator size="small" color="#8B4513" />
+        <Text style={styles.loadingText}>Loading more designs...</Text>
+      </View>
+    );
+  };
+
+  const renderEmptyState = () => {
+    if (loading) return null;
+    
+    return (
+      <View style={styles.emptyState}>
+        <MaterialIcons name="design-services" size={60} color="#ddd" />
+        <Text style={styles.emptyStateTitle}>No Designs Found</Text>
+        <Text style={styles.emptyStateDescription}>
+          {selectedFilter === 'all' 
+            ? "You haven't uploaded any designs yet."
+            : `No ${getStatusText(selectedFilter).toLowerCase()} designs found.`
+          }
+        </Text>
+      </View>
+    );
+  };
 
   return (
     <View style={styles.container}>
@@ -136,8 +312,6 @@ const MyDesignsScreen = ({ navigation }) => {
           <Text style={styles.addButtonText}>Add Design</Text>
         </TouchableOpacity>
       </View>
-
-
 
       {/* Filters */}
       <ScrollView 
@@ -165,13 +339,42 @@ const MyDesignsScreen = ({ navigation }) => {
       </ScrollView>
 
       {/* Designs Grid */}
-      <FlatList
-        data={filteredDesigns}
-        renderItem={renderDesignCard}
-        keyExtractor={(item) => item.id}
-        numColumns={2}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.designsGrid}
+      {loading ? (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color="#8B4513" />
+          <Text style={styles.loadingText}>Loading your designs...</Text>
+        </View>
+      ) : (
+        <FlatList
+          data={getCurrentDesigns()}
+          renderItem={renderDesignCard}
+          keyExtractor={(item) => item.idDesign.toString()}
+          numColumns={2}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={[
+            styles.designsGrid,
+            getCurrentDesigns().length === 0 && styles.emptyGrid
+          ]}
+          onEndReached={loadMoreDesigns}
+          onEndReachedThreshold={0.1}
+          ListFooterComponent={renderLoadingFooter}
+          ListEmptyComponent={renderEmptyState}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              colors={['#8B4513']}
+              tintColor="#8B4513"
+            />
+          }
+        />
+      )}
+
+      {/* Error Alert */}
+      <ErrorAlert
+        visible={showErrorAlert}
+        message={errorMessage}
+        onClose={() => setShowErrorAlert(false)}
       />
     </View>
   );
@@ -240,10 +443,29 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontWeight: '600',
   },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  loadingFooter: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 20,
+  },
+  loadingText: {
+    marginLeft: 10,
+    color: '#666',
+    fontSize: 14,
+  },
   designsGrid: {
     paddingHorizontal: 20,
     paddingTop: 0,
     paddingBottom: 20,
+  },
+  emptyGrid: {
+    flex: 1,
   },
   designCard: {
     flex: 1,
@@ -304,6 +526,25 @@ const styles = StyleSheet.create({
     fontSize: 10,
     color: '#fff',
     fontWeight: '600',
+  },
+  emptyState: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 40,
+    paddingVertical: 40,
+  },
+  emptyStateTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#666',
+    marginTop: 16,
+    marginBottom: 8,
+  },
+  emptyStateDescription: {
+    fontSize: 14,
+    color: '#999',
+    textAlign: 'center',
   },
 });
 

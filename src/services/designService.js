@@ -193,14 +193,18 @@ class DesignService extends BaseApiService {
         }
       }
 
-      // Add tags as JSON string (optional)
+      // Add tags as individual items (optional)
       if (designData.tagNames && designData.tagNames.length > 0) {
-        formData.append('tagNames', JSON.stringify(designData.tagNames));
+        designData.tagNames.forEach((tag, index) => {
+          formData.append(`tagNames[${index}]`, tag);
+        });
       }
 
-      // Add field titles as JSON string (optional)
+      // Add field titles as individual items (optional)
       if (designData.fieldTitles && designData.fieldTitles.length > 0) {
-        formData.append('fieldTitles', JSON.stringify(designData.fieldTitles));
+        designData.fieldTitles.forEach((field, index) => {
+          formData.append(`fieldTitles[${index}]`, field);
+        });
       }
 
       // Debug FormData contents
@@ -356,10 +360,14 @@ class DesignService extends BaseApiService {
         });
       }
       if (designData.tagNames && designData.tagNames.length > 0) {
-        formData.append('tagNames', JSON.stringify(designData.tagNames));
+        designData.tagNames.forEach((tag, index) => {
+          formData.append(`tagNames[${index}]`, tag);
+        });
       }
       if (designData.fieldTitles && designData.fieldTitles.length > 0) {
-        formData.append('fieldTitles', JSON.stringify(designData.fieldTitles));
+        designData.fieldTitles.forEach((field, index) => {
+          formData.append(`fieldTitles[${index}]`, field);
+        });
       }
 
       const response = await this.client.put(`${API_ENDPOINTS.DESIGN.UPDATE}/${designId}`, formData, {
@@ -377,6 +385,79 @@ class DesignService extends BaseApiService {
       return response.data;
     } catch (error) {
       console.log('❌ Update Design Error:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Get all designs for the current designer with pagination
+   * @param {number} page - The page number (0-based)
+   * @returns {Promise<Object>} The paginated response from the API
+   */
+  async getMyDesigns(page = 0) {
+    try {
+      const response = await this.client.get(`${API_ENDPOINTS.DESIGN.MY_DESIGNS}?page=${page}`);
+      console.log('✅ My designs retrieved successfully:', response.data);
+      
+      if (response.data && response.data.data) {
+        return response.data.data;
+      }
+      
+      return response.data;
+    } catch (error) {
+      console.log('❌ Get My Designs Error:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Get approved designs for the current designer with pagination
+   * @param {number} page - The page number (0-based)
+   * @returns {Promise<Object>} The paginated response from the API
+   */
+  async getApprovedDesigns(page = 0) {
+    try {
+      console.log('🔍 Calling approved designs endpoint:', `${API_ENDPOINTS.DESIGN.APPROVED}?page=${page}`);
+      console.log('🔍 Full URL:', `${API_CONFIG.BASE_URL}${API_ENDPOINTS.DESIGN.APPROVED}?page=${page}`);
+      
+      const response = await this.client.get(`${API_ENDPOINTS.DESIGN.APPROVED}?page=${page}`);
+      console.log('✅ Approved designs retrieved successfully:', response.data);
+      
+      if (response.data && response.data.data) {
+        return response.data.data;
+      }
+      
+      return response.data;
+    } catch (error) {
+      console.log('❌ Get Approved Designs Error:', error);
+      console.log('❌ Error response:', error.response?.data);
+      console.log('❌ Error status:', error.response?.status);
+      throw error;
+    }
+  }
+
+  /**
+   * Get pending designs for the current designer with pagination
+   * @param {number} page - The page number (0-based)
+   * @returns {Promise<Object>} The paginated response from the API
+   */
+  async getPendingDesigns(page = 0) {
+    try {
+      console.log('🔍 Calling pending designs endpoint:', `${API_ENDPOINTS.DESIGN.PENDING}?page=${page}`);
+      console.log('🔍 Full URL:', `${API_CONFIG.BASE_URL}${API_ENDPOINTS.DESIGN.PENDING}?page=${page}`);
+      
+      const response = await this.client.get(`${API_ENDPOINTS.DESIGN.PENDING}?page=${page}`);
+      console.log('✅ Pending designs retrieved successfully:', response.data);
+      
+      if (response.data && response.data.data) {
+        return response.data.data;
+      }
+      
+      return response.data;
+    } catch (error) {
+      console.log('❌ Get Pending Designs Error:', error);
+      console.log('❌ Error response:', error.response?.data);
+      console.log('❌ Error status:', error.response?.status);
       throw error;
     }
   }
