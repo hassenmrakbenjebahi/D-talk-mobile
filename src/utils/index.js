@@ -122,30 +122,44 @@ export const validatePassword = (password) => {
 
 // File Validation
 export const validateImageFile = (file) => {
-  if (!file) return false;
+  if (!file) return { valid: false, message: 'No file provided' };
   
-  const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif'];
   const maxSize = 10 * 1024 * 1024; // 10MB
   
-  if (file.size && file.size > maxSize) {
+  // Check file size only
+  if (file.fileSize && file.fileSize > maxSize) {
     return { valid: false, message: 'Image file size must be less than 10MB' };
   }
   
-  if (file.type && !allowedTypes.includes(file.type)) {
-    return { valid: false, message: 'Please upload a valid image file (JPEG, PNG, GIF)' };
-  }
-  
+  // Accept any image file type
   return { valid: true };
 };
 
 export const validateDocumentFile = (file) => {
-  if (!file) return false;
+  if (!file) return { valid: false, message: 'No file provided' };
   
   const maxSize = 50 * 1024 * 1024; // 50MB
   
+  // Check file size (expo-document-picker uses size)
   if (file.size && file.size > maxSize) {
     return { valid: false, message: 'Document file size must be less than 50MB' };
   }
+  
+  // Validate file format - only AI and PSD files are allowed
+  const allowedExtensions = ['.ai', '.psd'];
+  
+  // Check file extension first (this is the most reliable check)
+  if (file.name) {
+    const extension = file.name.toLowerCase().substring(file.name.lastIndexOf('.'));
+    if (!allowedExtensions.includes(extension)) {
+      return { valid: false, message: 'Only AI (.ai) and PSD (.psd) files are allowed' };
+    }
+  }
+  
+  // Note: We don't strictly validate MIME type here because:
+  // 1. Document picker might not provide correct MIME type
+  // 2. We'll override the MIME type in the service layer based on extension
+  // 3. The backend will validate the MIME type against the extension
   
   return { valid: true };
 };

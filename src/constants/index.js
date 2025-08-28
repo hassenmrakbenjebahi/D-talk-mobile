@@ -49,7 +49,7 @@ const isIOSSimulator = () => {
 export const API_CONFIG = {
   // Use the working IP address for all platforms
   BASE_URL: 'http://192.168.178.88:8089/api/v1',
-  TIMEOUT: 30000, // 30 seconds
+  // No timeout - let requests take as long as needed for slow connections
   HEADERS: {
     'Content-Type': 'application/json',
     'Accept': 'application/json',
@@ -84,6 +84,13 @@ export const API_ENDPOINTS = {
     ADD_DESIGN: '/designer/designs',
     EARNINGS: '/designer/earnings',
     WITHDRAW: '/designer/withdraw',
+  },
+  DESIGN: {
+    ADD: '/design/add',
+    DESIGNS: '/design/designs',
+    GET_BY_ID: '/design',
+    UPDATE: '/design',
+    DELETE: '/design',
   },
 };
 

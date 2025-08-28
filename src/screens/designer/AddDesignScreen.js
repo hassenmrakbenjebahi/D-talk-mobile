@@ -7,15 +7,15 @@ import {
   TouchableOpacity,
   TextInput,
   Image,
-  Alert,
   Platform,
   ActivityIndicator,
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
-import { designerService } from '../../services';
+import { designService } from '../../services/designService';
 import { handleApiError } from '../../utils';
+import { SuccessAlert, ErrorAlert } from '../../components';
 
 const AddDesignScreen = ({ navigation }) => {
   const [formData, setFormData] = useState({
@@ -31,12 +31,16 @@ const AddDesignScreen = ({ navigation }) => {
   const [newTag, setNewTag] = useState('');
   const [newFieldTitle, setNewFieldTitle] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [showSuccessAlert, setShowSuccessAlert] = useState(false);
+  const [showErrorAlert, setShowErrorAlert] = useState(false);
+  const [alertMessage, setAlertMessage] = useState('');
 
   const pickImage = async () => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     
     if (status !== 'granted') {
-      Alert.alert('Permission needed', 'Please grant camera roll permissions to upload images.');
+      setAlertMessage('Please grant camera roll permissions to upload images.');
+      setShowErrorAlert(true);
       return;
     }
 
@@ -44,10 +48,12 @@ const AddDesignScreen = ({ navigation }) => {
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
       allowsEditing: true,
       aspect: [4, 3],
-      quality: 0.8,
+      quality: 1.0, // Use maximum quality to avoid format issues
+      allowsMultipleSelection: false,
     });
 
     if (!result.canceled) {
+      console.log('📸 Image picker result:', result.assets[0]);
       setImageFile(result.assets[0]);
     }
   };
@@ -55,15 +61,34 @@ const AddDesignScreen = ({ navigation }) => {
   const pickOriginFile = async () => {
     try {
       const result = await DocumentPicker.getDocumentAsync({
-        type: '*/*',
+        type: [
+          'application/postscript', // AI files
+          'image/vnd.adobe.photoshop', // PSD files
+          'application/octet-stream' // Fallback
+        ],
         copyToCacheDirectory: true,
       });
 
       if (!result.canceled) {
-        setOriginFile(result.assets[0]);
+        const file = result.assets[0];
+        console.log('📄 Document picker result:', file);
+        
+        // Validate the file format
+        const { validateDocumentFile } = require('../../utils');
+        const validation = validateDocumentFile(file);
+        
+        if (!validation.valid) {
+          setAlertMessage(validation.message);
+          setShowErrorAlert(true);
+          return;
+        }
+        
+        setOriginFile(file);
       }
     } catch (err) {
-      Alert.alert('Error', 'Failed to pick document');
+      console.error('Document picker error:', err);
+      setAlertMessage('Failed to pick document');
+      setShowErrorAlert(true);
     }
   };
 
@@ -103,17 +128,20 @@ const AddDesignScreen = ({ navigation }) => {
 
   const validateForm = () => {
     if (!formData.name.trim()) {
-      Alert.alert('Error', 'Design name is required');
+      setAlertMessage('Design name is required');
+      setShowErrorAlert(true);
       return false;
     }
     
     if (!imageFile) {
-      Alert.alert('Error', 'Please upload a design image');
+      setAlertMessage('Please upload a design image');
+      setShowErrorAlert(true);
       return false;
     }
 
     if (!formData.price || parseFloat(formData.price) <= 0) {
-      Alert.alert('Error', 'Please enter a valid price');
+      setAlertMessage('Please enter a valid price');
+      setShowErrorAlert(true);
       return false;
     }
 
@@ -139,22 +167,39 @@ const AddDesignScreen = ({ navigation }) => {
         originFile: originFile,
       };
 
+      console.log('📤 Submitting design data:', {
+        name: designData.name,
+        description: designData.description,
+        price: designData.price,
+        tagNames: designData.tagNames,
+        fieldTitles: designData.fieldTitles,
+        imageFile: imageFile ? {
+          uri: imageFile.uri,
+          type: imageFile.mimeType,
+          name: imageFile.fileName || imageFile.uri.split('/').pop()
+        } : null,
+        originFile: originFile ? {
+          uri: originFile.uri,
+          type: originFile.mimeType,
+          name: originFile.name
+        } : null
+      });
+
       // Call the API
-      const response = await designerService.addDesign(designData);
+      const response = await designService.addDesign(designData);
 
       console.log('Design submission response:', response);
 
-      Alert.alert(
-        'Success', 
-        'Design submitted successfully!',
-        [{ text: 'OK', onPress: () => navigation.navigate('MyDesignsScreen') }]
-      );
+      // Show success alert
+      setAlertMessage('Design submitted successfully!');
+      setShowSuccessAlert(true);
 
     } catch (error) {
       console.error('Design submission error:', error);
       
       const errorMessage = handleApiError(error);
-      Alert.alert('Error', errorMessage);
+      setAlertMessage(errorMessage);
+      setShowErrorAlert(true);
     } finally {
       setIsLoading(false);
     }
@@ -264,17 +309,20 @@ const AddDesignScreen = ({ navigation }) => {
 
         {/* Origin File */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Origin File</Text>
+          <Text style={styles.sectionTitle}>Origin File (Optional)</Text>
+          <Text style={styles.sectionSubtitle}>Only AI (.ai) and PSD (.psd) files are allowed</Text>
           <TouchableOpacity style={styles.uploadButton} onPress={pickOriginFile}>
             {originFile ? (
               <View style={styles.fileContainer}>
                 <MaterialIcons name="description" size={32} color="#8B4513" />
                 <Text style={styles.fileName}>{originFile.name}</Text>
+                <Text style={styles.fileSize}>{originFile.size ? `${(originFile.size / 1024 / 1024).toFixed(2)} MB` : ''}</Text>
               </View>
             ) : (
               <View style={styles.uploadPlaceholder}>
                 <MaterialIcons name="upload-file" size={48} color="#8B4513" />
-                <Text style={styles.uploadText}>Upload Origin File</Text>
+                <Text style={styles.uploadText}>Upload AI or PSD File</Text>
+                <Text style={styles.uploadSubtext}>Max size: 50MB</Text>
               </View>
             )}
           </TouchableOpacity>
@@ -330,6 +378,25 @@ const AddDesignScreen = ({ navigation }) => {
 
         <View style={styles.bottomPadding} />
       </ScrollView>
+
+      {/* Success Alert */}
+      <SuccessAlert
+        visible={showSuccessAlert}
+        message={alertMessage}
+        onClose={() => {
+          setShowSuccessAlert(false);
+          navigation.navigate('MyDesigns');
+        }}
+        autoClose={true}
+        autoCloseDelay={2000}
+      />
+
+      {/* Error Alert */}
+      <ErrorAlert
+        visible={showErrorAlert}
+        message={alertMessage}
+        onClose={() => setShowErrorAlert(false)}
+      />
     </View>
   );
 };
@@ -395,7 +462,13 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
     color: '#333',
+    marginBottom: 8,
+  },
+  sectionSubtitle: {
+    fontSize: 12,
+    color: '#666',
     marginBottom: 12,
+    fontStyle: 'italic',
   },
   input: {
     borderWidth: 1,
@@ -446,6 +519,11 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#666',
   },
+  uploadSubtext: {
+    marginTop: 4,
+    fontSize: 12,
+    color: '#999',
+  },
   uploadedImage: {
     width: 200,
     height: 150,
@@ -458,6 +536,12 @@ const styles = StyleSheet.create({
     marginTop: 8,
     fontSize: 14,
     color: '#666',
+    textAlign: 'center',
+  },
+  fileSize: {
+    marginTop: 4,
+    fontSize: 12,
+    color: '#999',
     textAlign: 'center',
   },
   tagInputContainer: {
