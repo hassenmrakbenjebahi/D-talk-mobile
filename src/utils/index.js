@@ -146,20 +146,26 @@ export const validateDocumentFile = (file) => {
   }
   
   // Validate file format - only AI and PSD files are allowed
+  const allowedTypes = [
+    'application/postscript', // AI files
+    'image/vnd.adobe.photoshop', // PSD files
+    'application/octet-stream' // Fallback for some systems
+  ];
+  
   const allowedExtensions = ['.ai', '.psd'];
   
-  // Check file extension first (this is the most reliable check)
+  // Check MIME type
+  if (file.mimeType && !allowedTypes.includes(file.mimeType)) {
+    return { valid: false, message: 'Only AI (.ai) and PSD (.psd) files are allowed' };
+  }
+  
+  // Check file extension
   if (file.name) {
     const extension = file.name.toLowerCase().substring(file.name.lastIndexOf('.'));
     if (!allowedExtensions.includes(extension)) {
       return { valid: false, message: 'Only AI (.ai) and PSD (.psd) files are allowed' };
     }
   }
-  
-  // Note: We don't strictly validate MIME type here because:
-  // 1. Document picker might not provide correct MIME type
-  // 2. We'll override the MIME type in the service layer based on extension
-  // 3. The backend will validate the MIME type against the extension
   
   return { valid: true };
 };

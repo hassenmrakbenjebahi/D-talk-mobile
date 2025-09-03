@@ -94,6 +94,7 @@ export const API_ENDPOINTS = {
     MY_DESIGNS: '/design/designer/my-designs',
     APPROVED: '/design/designs-approved',
     PENDING: '/design/designs-pending',
+    REJECTED: '/design/designs-rejected',
   },
 };
 

@@ -224,8 +224,8 @@ class DesignService extends BaseApiService {
         'Authorization': this.client.defaults.headers.common['Authorization'] ? 'Bearer [HIDDEN]' : 'Not set'
       });
 
-      // Make the API call using the correct endpoint
-      const response = await this.client.post(API_ENDPOINTS.DESIGN.ADD, formData, {
+      // Use BaseApiService post method
+      const response = await this.post(API_ENDPOINTS.DESIGN.ADD, formData, {
         headers: {
           'Content-Type': 'multipart/form-data',
         },
@@ -237,14 +237,14 @@ class DesignService extends BaseApiService {
         },
       });
 
-      console.log('✅ Design added successfully:', response.data);
+      console.log('✅ Design added successfully:', response);
       
       // Handle ResponseHandler format: { data, httpStatus, message }
-      if (response.data && response.data.data) {
-        return response.data.data; // Return the actual data object
+      if (response && response.data) {
+        return response.data; // Return the actual data object
       }
       
-      return response.data;
+      return response;
 
     } catch (error) {
       console.log('❌ Add Design Error:', error);
@@ -264,14 +264,17 @@ class DesignService extends BaseApiService {
    */
   async getDesigns() {
     try {
-      const response = await this.client.get(API_ENDPOINTS.DESIGN.DESIGNS);
-      console.log('✅ Designs retrieved successfully:', response.data);
+      // Use BaseApiService get method
+      const response = await this.get(API_ENDPOINTS.DESIGN.DESIGNS);
       
-      if (response.data && response.data.data) {
-        return response.data.data;
+      console.log('✅ Designs retrieved successfully:', response);
+      
+      // Handle ResponseHandler format: { data, httpStatus, message }
+      if (response && response.data) {
+        return response.data; // Return the actual data object
       }
       
-      return response.data;
+      return response;
     } catch (error) {
       console.log('❌ Get Designs Error:', error);
       throw error;
@@ -285,14 +288,17 @@ class DesignService extends BaseApiService {
    */
   async getDesignById(designId) {
     try {
-      const response = await this.client.get(`${API_ENDPOINTS.DESIGN.GET_BY_ID}/${designId}`);
-      console.log('✅ Design retrieved successfully:', response.data);
+      // Use BaseApiService get method
+      const response = await this.get(`${API_ENDPOINTS.DESIGN.GET_BY_ID}/${designId}`);
       
-      if (response.data && response.data.data) {
-        return response.data.data;
+      console.log('✅ Design retrieved successfully:', response);
+      
+      // Handle ResponseHandler format: { data, httpStatus, message }
+      if (response && response.data) {
+        return response.data; // Return the actual data object
       }
       
-      return response.data;
+      return response;
     } catch (error) {
       console.log('❌ Get Design Error:', error);
       throw error;
@@ -370,19 +376,21 @@ class DesignService extends BaseApiService {
         });
       }
 
-      const response = await this.client.put(`${API_ENDPOINTS.DESIGN.UPDATE}/${designId}`, formData, {
+      // Use BaseApiService put method
+      const response = await this.put(`${API_ENDPOINTS.DESIGN.UPDATE}/${designId}`, formData, {
         headers: {
           'Content-Type': 'multipart/form-data',
         },
       });
 
-      console.log('✅ Design updated successfully:', response.data);
+      console.log('✅ Design updated successfully:', response);
       
-      if (response.data && response.data.data) {
-        return response.data.data;
+      // Handle ResponseHandler format: { data, httpStatus, message }
+      if (response && response.data) {
+        return response.data; // Return the actual data object
       }
       
-      return response.data;
+      return response;
     } catch (error) {
       console.log('❌ Update Design Error:', error);
       throw error;
@@ -396,14 +404,17 @@ class DesignService extends BaseApiService {
    */
   async getMyDesigns(page = 0) {
     try {
-      const response = await this.client.get(`${API_ENDPOINTS.DESIGN.MY_DESIGNS}?page=${page}`);
-      console.log('✅ My designs retrieved successfully:', response.data);
+      // Use BaseApiService get method
+      const response = await this.get(`${API_ENDPOINTS.DESIGN.MY_DESIGNS}?page=${page}`);
       
-      if (response.data && response.data.data) {
-        return response.data.data;
+      console.log('✅ My designs retrieved successfully:', response);
+      
+      // Handle ResponseHandler format: { data, httpStatus, message }
+      if (response && response.data) {
+        return response.data; // Return the actual data object
       }
       
-      return response.data;
+      return response;
     } catch (error) {
       console.log('❌ Get My Designs Error:', error);
       throw error;
@@ -420,14 +431,17 @@ class DesignService extends BaseApiService {
       console.log('🔍 Calling approved designs endpoint:', `${API_ENDPOINTS.DESIGN.APPROVED}?page=${page}`);
       console.log('🔍 Full URL:', `${API_CONFIG.BASE_URL}${API_ENDPOINTS.DESIGN.APPROVED}?page=${page}`);
       
-      const response = await this.client.get(`${API_ENDPOINTS.DESIGN.APPROVED}?page=${page}`);
-      console.log('✅ Approved designs retrieved successfully:', response.data);
+      // Use BaseApiService get method
+      const response = await this.get(`${API_ENDPOINTS.DESIGN.APPROVED}?page=${page}`);
       
-      if (response.data && response.data.data) {
-        return response.data.data;
+      console.log('✅ Approved designs retrieved successfully:', response);
+      
+      // Handle ResponseHandler format: { data, httpStatus, message }
+      if (response && response.data) {
+        return response.data; // Return the actual data object
       }
       
-      return response.data;
+      return response;
     } catch (error) {
       console.log('❌ Get Approved Designs Error:', error);
       console.log('❌ Error response:', error.response?.data);
@@ -446,16 +460,48 @@ class DesignService extends BaseApiService {
       console.log('🔍 Calling pending designs endpoint:', `${API_ENDPOINTS.DESIGN.PENDING}?page=${page}`);
       console.log('🔍 Full URL:', `${API_CONFIG.BASE_URL}${API_ENDPOINTS.DESIGN.PENDING}?page=${page}`);
       
-      const response = await this.client.get(`${API_ENDPOINTS.DESIGN.PENDING}?page=${page}`);
-      console.log('✅ Pending designs retrieved successfully:', response.data);
+      // Use BaseApiService get method
+      const response = await this.get(`${API_ENDPOINTS.DESIGN.PENDING}?page=${page}`);
       
-      if (response.data && response.data.data) {
-        return response.data.data;
+      console.log('✅ Pending designs retrieved successfully:', response);
+      
+      // Handle ResponseHandler format: { data, httpStatus, message }
+      if (response && response.data) {
+        return response.data; // Return the actual data object
       }
       
-      return response.data;
+      return response;
     } catch (error) {
       console.log('❌ Get Pending Designs Error:', error);
+      console.log('❌ Error response:', error.response?.data);
+      console.log('❌ Error status:', error.response?.status);
+      throw error;
+    }
+  }
+
+  /**
+   * Get rejected designs for the current designer with pagination
+   * @param {number} page - The page number (0-based)
+   * @returns {Promise<Object>} The paginated response from the API
+   */
+  async getRejectedDesigns(page = 0) {
+    try {
+      console.log('🔍 Calling rejected designs endpoint:', `${API_ENDPOINTS.DESIGN.REJECTED}?page=${page}`);
+      console.log('🔍 Full URL:', `${API_CONFIG.BASE_URL}${API_ENDPOINTS.DESIGN.REJECTED}?page=${page}`);
+      
+      // Use BaseApiService get method
+      const response = await this.get(`${API_ENDPOINTS.DESIGN.REJECTED}?page=${page}`);
+      
+      console.log('✅ Rejected designs retrieved successfully:', response);
+      
+      // Handle ResponseHandler format: { data, httpStatus, message }
+      if (response && response.data) {
+        return response.data; // Return the actual data object
+      }
+      
+      return response;
+    } catch (error) {
+      console.log('❌ Get Rejected Designs Error:', error);
       console.log('❌ Error response:', error.response?.data);
       console.log('❌ Error status:', error.response?.status);
       throw error;
@@ -469,14 +515,17 @@ class DesignService extends BaseApiService {
    */
   async deleteDesign(designId) {
     try {
-      const response = await this.client.delete(`${API_ENDPOINTS.DESIGN.DELETE}/${designId}`);
-      console.log('✅ Design deleted successfully:', response.data);
+      // Use BaseApiService delete method
+      const response = await this.delete(`${API_ENDPOINTS.DESIGN.DELETE}/${designId}`);
       
-      if (response.data && response.data.data) {
-        return response.data.data;
+      console.log('✅ Design deleted successfully:', response);
+      
+      // Handle ResponseHandler format: { data, httpStatus, message }
+      if (response && response.data) {
+        return response.data; // Return the actual data object
       }
       
-      return response.data;
+      return response;
     } catch (error) {
       console.log('❌ Delete Design Error:', error);
       throw error;

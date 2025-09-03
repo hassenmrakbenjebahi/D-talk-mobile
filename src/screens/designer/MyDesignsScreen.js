@@ -9,11 +9,15 @@ import {
   FlatList,
   ActivityIndicator,
   RefreshControl,
+  Dimensions,
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { designService } from '../../services/designService';
 import { handleApiError } from '../../utils';
 import { ErrorAlert } from '../../components';
+
+const { width } = Dimensions.get('window');
+const cardWidth = (width - 60) / 2; // Account for container padding and margins
 
 const MyDesignsScreen = ({ navigation }) => {
   const [selectedFilter, setSelectedFilter] = useState('all');
@@ -174,8 +178,6 @@ const MyDesignsScreen = ({ navigation }) => {
     }
   }, [selectedFilter, loadAllDesigns, loadApprovedDesigns, loadPendingDesigns]);
 
-
-
   // Initial load
   useEffect(() => {
     loadAllDesigns(0);
@@ -244,22 +246,24 @@ const MyDesignsScreen = ({ navigation }) => {
       style={styles.designCard}
       onPress={() => navigation.navigate('DetailDesignScreen', { design: item })}
     >
-      <Image 
-        source={{ 
-          uri: `http://192.168.178.88:8089/api/v1/design/images/${item.imagePath}` 
-        }} 
-        style={styles.designImage}
-        defaultSource={require('../../../assets/images/designs/elegant.png')}
-      />
-      <View style={styles.designInfo}>
-        <Text style={styles.designTitle}>{item.name}</Text>
-        <Text style={styles.designCategory}>{item.description || 'Design'}</Text>
-        <View style={styles.designStats}>
-          <Text style={styles.designPrice}>${item.price}</Text>
-          <Text style={styles.designSales}>{item.tags?.length || 0} tags</Text>
-        </View>
+      <View style={styles.imageContainer}>
+        <Image 
+          source={{ 
+            uri: `http://192.168.178.88:8089/api/v1/design/images/${item.imagePath}` 
+          }} 
+          style={styles.designImage}
+          defaultSource={require('../../../assets/images/designs/elegant.png')}
+        />
         <View style={[styles.statusBadge, { backgroundColor: getStatusColor(item.status) }]}>
           <Text style={styles.statusText}>{getStatusText(item.status)}</Text>
+        </View>
+      </View>
+      <View style={styles.designInfo}>
+        <Text style={styles.designTitle} numberOfLines={1}>{item.name}</Text>
+        <Text style={styles.designCategory} numberOfLines={1}>{item.description || 'Design'}</Text>
+        <View style={styles.designStats}>
+          <Text style={styles.designPrice}>${item.price}</Text>
+          <Text style={styles.designTags}>{item.tags?.length || 0} tags</Text>
         </View>
       </View>
     </TouchableOpacity>
@@ -281,7 +285,7 @@ const MyDesignsScreen = ({ navigation }) => {
     
     return (
       <View style={styles.emptyState}>
-        <MaterialIcons name="design-services" size={60} color="#ddd" />
+        <MaterialIcons name="design-services" size={80} color="#ddd" />
         <Text style={styles.emptyStateTitle}>No Designs Found</Text>
         <Text style={styles.emptyStateDescription}>
           {selectedFilter === 'all' 
@@ -308,35 +312,37 @@ const MyDesignsScreen = ({ navigation }) => {
           style={styles.addButton}
           onPress={() => navigation.navigate('AddDesignScreen')}
         >
-          <MaterialIcons name="add" size={24} color="#fff" />
+          <MaterialIcons name="add" size={20} color="#fff" />
           <Text style={styles.addButtonText}>Add Design</Text>
         </TouchableOpacity>
       </View>
 
       {/* Filters */}
-      <ScrollView 
-        horizontal 
-        showsHorizontalScrollIndicator={false}
-        style={styles.filtersContainer}
-      >
-        {filters.map((filter) => (
-          <TouchableOpacity
-            key={filter.id}
-            style={[
-              styles.filterButton,
-              selectedFilter === filter.id && styles.activeFilterButton,
-            ]}
-            onPress={() => setSelectedFilter(filter.id)}
-          >
-            <Text style={[
-              styles.filterText,
-              selectedFilter === filter.id && styles.activeFilterText,
-            ]}>
-              {filter.label}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </ScrollView>
+      <View style={styles.filtersContainer}>
+        <ScrollView 
+          horizontal 
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filtersScrollContent}
+        >
+          {filters.map((filter) => (
+            <TouchableOpacity
+              key={filter.id}
+              style={[
+                styles.filterButton,
+                selectedFilter === filter.id && styles.activeFilterButton,
+              ]}
+              onPress={() => setSelectedFilter(filter.id)}
+            >
+              <Text style={[
+                styles.filterText,
+                selectedFilter === filter.id && styles.activeFilterText,
+              ]}>
+                {filter.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      </View>
 
       {/* Designs Grid */}
       {loading ? (
@@ -390,17 +396,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 20,
-    paddingTop: 60,
-    paddingBottom: 20,
+    paddingTop: 50,
+    paddingBottom: 16,
     backgroundColor: '#fff',
     borderBottomWidth: 1,
     borderBottomColor: '#e0e0e0',
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
   },
   backButton: {
     padding: 8,
+    borderRadius: 20,
   },
   headerTitle: {
-    fontSize: 20,
+    fontSize: 22,
     fontWeight: 'bold',
     color: '#333',
   },
@@ -409,35 +421,50 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: '#8B4513',
     paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
+    paddingVertical: 10,
+    borderRadius: 25,
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
   },
   addButtonText: {
     color: '#fff',
     fontWeight: '600',
-    marginLeft: 4,
+    marginLeft: 6,
+    fontSize: 14,
   },
   filtersContainer: {
-    paddingHorizontal: 20,
-    paddingVertical: 10,
     backgroundColor: '#fff',
-    marginBottom: 0,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#e0e0e0',
+  },
+  filtersScrollContent: {
+    paddingHorizontal: 20,
+    alignItems: 'center',
   },
   filterButton: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    marginRight: 8,
-    borderRadius: 16,
-    backgroundColor: '#f0f0f0',
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    marginRight: 16,
+    borderRadius: 25,
+    backgroundColor: '#f5f5f5',
     alignSelf: 'flex-start',
+    borderWidth: 1,
+    borderColor: '#e0e0e0',
+    minWidth: 100,
+    alignItems: 'center',
   },
   activeFilterButton: {
     backgroundColor: '#8B4513',
+    borderColor: '#8B4513',
   },
   filterText: {
-    fontSize: 13,
+    fontSize: 15,
     color: '#666',
-    fontWeight: '500',
+    fontWeight: '600',
   },
   activeFilterText: {
     color: '#fff',
@@ -447,6 +474,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
+    paddingBottom: 100,
   },
   loadingFooter: {
     flexDirection: 'row',
@@ -455,96 +483,116 @@ const styles = StyleSheet.create({
     paddingVertical: 20,
   },
   loadingText: {
-    marginLeft: 10,
+    marginLeft: 12,
     color: '#666',
     fontSize: 14,
+    fontWeight: '500',
   },
   designsGrid: {
     paddingHorizontal: 20,
-    paddingTop: 0,
+    paddingTop: 20,
     paddingBottom: 20,
   },
   emptyGrid: {
     flex: 1,
+    justifyContent: 'flex-start',
+    paddingTop: 60,
   },
   designCard: {
-    flex: 1,
+    width: cardWidth,
     backgroundColor: '#fff',
-    borderRadius: 12,
-    margin: 4,
-    padding: 14,
+    borderRadius: 16,
+    marginBottom: 16,
+    marginHorizontal: 4,
+    elevation: 3,
     shadowColor: '#000',
     shadowOffset: {
       width: 0,
       height: 2,
     },
     shadowOpacity: 0.1,
-    shadowRadius: 3.84,
-    elevation: 5,
+    shadowRadius: 4,
+    overflow: 'hidden',
+  },
+  imageContainer: {
+    position: 'relative',
+    width: '100%',
+    height: 160,
   },
   designImage: {
     width: '100%',
-    height: 140,
-    borderRadius: 8,
-    marginBottom: 10,
+    height: '100%',
   },
   designInfo: {
-    flex: 1,
+    padding: 16,
   },
   designTitle: {
-    fontSize: 15,
-    fontWeight: '600',
+    fontSize: 16,
+    fontWeight: '700',
     color: '#333',
-    marginBottom: 4,
+    marginBottom: 6,
+    lineHeight: 20,
   },
   designCategory: {
-    fontSize: 12,
+    fontSize: 13,
     color: '#666',
-    marginBottom: 8,
+    marginBottom: 12,
+    lineHeight: 16,
   },
   designStats: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: 8,
+    alignItems: 'center',
   },
   designPrice: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: 'bold',
     color: '#8B4513',
   },
-  designSales: {
+  designTags: {
     fontSize: 12,
-    color: '#666',
+    color: '#999',
+    fontWeight: '500',
   },
   statusBadge: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 12,
+    position: 'absolute',
+    top: 12,
+    right: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 15,
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.2,
+    shadowRadius: 2,
   },
   statusText: {
-    fontSize: 10,
+    fontSize: 11,
     color: '#fff',
-    fontWeight: '600',
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
   },
   emptyState: {
-    flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 40,
     paddingVertical: 40,
+    marginTop: 20,
   },
   emptyStateTitle: {
-    fontSize: 18,
-    fontWeight: '600',
+    fontSize: 20,
+    fontWeight: '700',
     color: '#666',
-    marginTop: 16,
-    marginBottom: 8,
+    marginTop: 20,
+    marginBottom: 12,
   },
   emptyStateDescription: {
-    fontSize: 14,
+    fontSize: 15,
     color: '#999',
     textAlign: 'center',
+    lineHeight: 22,
   },
 });
 

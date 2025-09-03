@@ -1,19 +1,32 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
   TouchableOpacity,
   StyleSheet,
   SafeAreaView,
-  ScrollView,
   Alert,
+  FlatList,
+  ActivityIndicator,
+  RefreshControl,
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { COLORS } from '../../constants';
 import { PaymentIssueCard, RejectedDesignCard } from '../../components';
+import { designService } from '../../services/designService';
+import { handleApiError } from '../../utils';
+import { ErrorAlert } from '../../components';
 
 const PolicyCenterScreen = ({ navigation, userType = 'designer' }) => {
   const [activeTab, setActiveTab] = useState('paymentIssues');
+  const [rejectedDesigns, setRejectedDesigns] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [currentPage, setCurrentPage] = useState(0);
+  const [hasMorePages, setHasMorePages] = useState(true);
+  const [showErrorAlert, setShowErrorAlert] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
 
   // Configuration based on user type
   const config = {
@@ -64,27 +77,62 @@ const PolicyCenterScreen = ({ navigation, userType = 'designer' }) => {
     },
   ];
 
-  // Mock data for rejected designs - updated to match Figma design
-  const rejectedDesigns = [
-    {
-      id: '1',
-      title: 'Design Title',
-      image: require('../../../assets/images/designs/bold.png'),
-      issue: 'Unprintable Fabric: Design showcases discriminatory or hate-related content.',
-    },
-    {
-      id: '2',
-      title: 'Design Title',
-      image: require('../../../assets/images/designs/elegant.png'),
-      issue: 'Image Issue: Poor quality images, incorrect image dimensions, or incorrect angle.',
-    },
-    {
-      id: '3',
-      title: 'Design Title',
-      image: require('../../../assets/images/designs/minimalist.png'),
-      issue: 'Image Issue: Poor quality images, incorrect image dimensions, or incorrect angle.',
-    },
-  ];
+  // Load rejected designs from API
+  const loadRejectedDesigns = useCallback(async (page = 0, refresh = false) => {
+    try {
+      if (refresh) {
+        setRefreshing(true);
+      } else if (page === 0) {
+        setLoading(true);
+      } else {
+        setLoadingMore(true);
+      }
+
+      const response = await designService.getRejectedDesigns(page);
+      
+      if (response && response.content) {
+        const newDesigns = response.content;
+        
+        if (page === 0 || refresh) {
+          setRejectedDesigns(newDesigns);
+        } else {
+          setRejectedDesigns(prev => [...prev, ...newDesigns]);
+        }
+        
+        setCurrentPage(page);
+        setHasMorePages(!response.last);
+      }
+    } catch (error) {
+      const errorMsg = handleApiError(error);
+      setErrorMessage(errorMsg);
+      setShowErrorAlert(true);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+      setLoadingMore(false);
+    }
+  }, []);
+
+  // Load more designs
+  const loadMoreDesigns = useCallback(() => {
+    if (!loadingMore && hasMorePages && activeTab === 'rejectedDesigns') {
+      loadRejectedDesigns(currentPage + 1);
+    }
+  }, [loadingMore, hasMorePages, currentPage, activeTab, loadRejectedDesigns]);
+
+  // Refresh designs
+  const onRefresh = useCallback(() => {
+    if (activeTab === 'rejectedDesigns') {
+      loadRejectedDesigns(0, true);
+    }
+  }, [activeTab, loadRejectedDesigns]);
+
+  // Load rejected designs when tab changes
+  useEffect(() => {
+    if (activeTab === 'rejectedDesigns' && rejectedDesigns.length === 0) {
+      loadRejectedDesigns(0);
+    }
+  }, [activeTab, rejectedDesigns.length, loadRejectedDesigns]);
 
   const handleBack = () => {
     navigation.goBack();
@@ -157,7 +205,6 @@ const PolicyCenterScreen = ({ navigation, userType = 'designer' }) => {
     <View style={styles.content}>
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>{currentConfig.paymentIssuesTitle}</Text>
-        
       </View>
 
       {paymentIssues.map((issue) => (
@@ -170,11 +217,35 @@ const PolicyCenterScreen = ({ navigation, userType = 'designer' }) => {
     </View>
   );
 
+  const renderLoadingFooter = () => {
+    if (!loadingMore) return null;
+    
+    return (
+      <View style={styles.loadingFooter}>
+        <ActivityIndicator size="small" color={COLORS.PRIMARY} />
+        <Text style={styles.loadingText}>Loading more designs...</Text>
+      </View>
+    );
+  };
+
+  const renderEmptyState = () => {
+    if (loading) return null;
+    
+    return (
+      <View style={styles.emptyState}>
+        <MaterialIcons name="inbox" size={80} color={COLORS.TEXT_LIGHT} />
+        <Text style={styles.emptyStateTitle}>No Rejected Designs</Text>
+        <Text style={styles.emptyStateText}>
+          You don't have any rejected designs at the moment.
+        </Text>
+      </View>
+    );
+  };
+
   const renderRejectedDesigns = () => (
     <View style={styles.content}>
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>{currentConfig.rejectedDesignsTitle}</Text>
-      
       </View>
 
       <View style={styles.learnMoreSection}>
@@ -186,28 +257,134 @@ const PolicyCenterScreen = ({ navigation, userType = 'designer' }) => {
         </Text>
       </View>
 
-      {rejectedDesigns.map((design) => (
-        <RejectedDesignCard
-          key={design.id}
-          design={design}
-          onDelete={handleDeleteDesign}
+      {loading && rejectedDesigns.length === 0 ? (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={COLORS.PRIMARY} />
+          <Text style={styles.loadingText}>Loading rejected designs...</Text>
+        </View>
+      ) : (
+        <FlatList
+          data={rejectedDesigns}
+          renderItem={({ item }) => (
+            <RejectedDesignCard
+              key={item.idDesign}
+              design={item}
+              onDelete={handleDeleteDesign}
+            />
+          )}
+          keyExtractor={(item) => item.idDesign.toString()}
+          showsVerticalScrollIndicator={false}
+          onEndReached={loadMoreDesigns}
+          onEndReachedThreshold={0.1}
+          ListFooterComponent={renderLoadingFooter}
+          ListEmptyComponent={renderEmptyState}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              colors={[COLORS.PRIMARY]}
+              tintColor={COLORS.PRIMARY}
+            />
+          }
         />
-      ))}
+      )}
     </View>
   );
 
+  // Render the main content based on active tab
+  const renderMainContent = () => {
+    if (activeTab === 'paymentIssues') {
+      return renderPaymentIssues();
+    } else {
+      return renderRejectedDesigns();
+    }
+  };
+
+  // If showing payment issues, render with regular View structure
+  if (activeTab === 'paymentIssues') {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.mainContainer}>
+          {/* Header */}
+          {renderHeader()}
+
+          {/* Tabs */}
+          {renderTabs()}
+
+          {/* Content */}
+          {renderMainContent()}
+        </View>
+
+        {/* Error Alert */}
+        <ErrorAlert
+          visible={showErrorAlert}
+          message={errorMessage}
+          onClose={() => setShowErrorAlert(false)}
+        />
+      </SafeAreaView>
+    );
+  }
+
+  // If showing rejected designs, use FlatList with ListHeaderComponent
   return (
     <SafeAreaView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        {/* Header */}
-        {renderHeader()}
+      <FlatList
+        data={rejectedDesigns}
+        renderItem={({ item }) => (
+          <RejectedDesignCard
+            key={item.idDesign}
+            design={item}
+            onDelete={handleDeleteDesign}
+          />
+        )}
+        keyExtractor={(item) => item.idDesign.toString()}
+        showsVerticalScrollIndicator={false}
+        onEndReached={loadMoreDesigns}
+        onEndReachedThreshold={0.1}
+        ListHeaderComponent={() => (
+          <View>
+            {/* Header */}
+            {renderHeader()}
 
-        {/* Tabs */}
-        {renderTabs()}
+            {/* Tabs */}
+            {renderTabs()}
 
-        {/* Content */}
-        {activeTab === 'paymentIssues' ? renderPaymentIssues() : renderRejectedDesigns()}
-      </ScrollView>
+            {/* Rejected Designs Header */}
+            <View style={styles.content}>
+              <View style={styles.sectionHeader}>
+                <Text style={styles.sectionTitle}>{currentConfig.rejectedDesignsTitle}</Text>
+              </View>
+
+              <View style={styles.learnMoreSection}>
+                <Text style={styles.learnMoreText}>
+                  {currentConfig.learnMoreText}{' '}
+                  <Text style={styles.learnMoreLink} onPress={handleLearnMore}>
+                    Learn more
+                  </Text>
+                </Text>
+              </View>
+            </View>
+          </View>
+        )}
+        ListFooterComponent={renderLoadingFooter}
+        ListEmptyComponent={renderEmptyState}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={[COLORS.PRIMARY]}
+            tintColor={COLORS.PRIMARY}
+          />
+        }
+        contentContainerStyle={styles.scrollContent}
+      />
+
+      {/* Error Alert */}
+      <ErrorAlert
+        visible={showErrorAlert}
+        message={errorMessage}
+        onClose={() => setShowErrorAlert(false)}
+      />
     </SafeAreaView>
   );
 };
@@ -216,6 +393,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COLORS.BACKGROUND_PRIMARY,
+  },
+  mainContainer: {
+    flex: 1,
   },
   scrollContent: {
     paddingBottom: 30,
@@ -300,6 +480,44 @@ const styles = StyleSheet.create({
   learnMoreLink: {
     color: COLORS.PRIMARY,
     textDecorationLine: 'underline',
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 40,
+  },
+  loadingFooter: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 20,
+  },
+  loadingText: {
+    marginLeft: 12,
+    color: COLORS.TEXT_SECONDARY,
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  emptyState: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 40,
+    paddingVertical: 40,
+    marginTop: 20,
+  },
+  emptyStateTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: COLORS.TEXT_PRIMARY,
+    marginTop: 20,
+    marginBottom: 12,
+  },
+  emptyStateText: {
+    fontSize: 15,
+    color: COLORS.TEXT_SECONDARY,
+    textAlign: 'center',
+    lineHeight: 22,
   },
 });
 

@@ -10,12 +10,27 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { COLORS } from '../constants';
 
 const RejectedDesignCard = ({ design, onDelete }) => {
+  // Handle API data structure
+  const designName = design.name || design.title || 'Untitled Design';
+  const rejectionReason = design.rejection_reason || design.rejectionReason || design.issue || 'Design violates community guidelines.';
+  const designId = design.idDesign || design.id;
+  const imagePath = design.imagePath;
+  
+  // Use API image if available, otherwise fallback to local image
+  const imageSource = imagePath 
+    ? { uri: `http://192.168.178.88:8089/api/v1/design/images/${imagePath}` }
+    : require('../../assets/images/designs/elegant.png');
+
   return (
     <View style={styles.card}>
       {/* Image Section */}
       <View style={styles.imageContainer}>
-        <Image source={design.image} style={styles.designImage} />
-        <TouchableOpacity style={styles.deleteButton} onPress={() => onDelete(design.id)}>
+        <Image 
+          source={imageSource} 
+          style={styles.designImage}
+          defaultSource={require('../../assets/images/designs/elegant.png')}
+        />
+        <TouchableOpacity style={styles.deleteButton} onPress={() => onDelete(designId)}>
           <MaterialIcons name="delete" size={16} color="#999" />
         </TouchableOpacity>
       </View>
@@ -25,7 +40,7 @@ const RejectedDesignCard = ({ design, onDelete }) => {
         {/* Title */}
         <View style={styles.titleRow}>
           <Text style={styles.titleLabel}>Title:</Text>
-          <Text style={styles.titleValue}>{design.title}</Text>
+          <Text style={styles.titleValue}>{designName}</Text>
         </View>
 
         {/* Rejected Status */}
@@ -34,8 +49,15 @@ const RejectedDesignCard = ({ design, onDelete }) => {
         {/* Issue Description */}
         <View style={styles.issueContainer}>
           <MaterialIcons name="warning" size={16} color={COLORS.ERROR} />
-          <Text style={styles.issueText}>{design.issue}</Text>
+          <Text style={styles.issueText}>{rejectionReason}</Text>
         </View>
+
+        {/* Date */}
+        {design.updatedAt || design.createdAt ? (
+          <Text style={styles.dateText}>
+            Rejected on: {new Date(design.updatedAt || design.createdAt).toLocaleDateString()}
+          </Text>
+        ) : null}
       </View>
     </View>
   );
@@ -105,12 +127,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 8,
+    marginBottom: 8,
   },
   issueText: {
     fontSize: 14,
     color: COLORS.ERROR,
     flex: 1,
     lineHeight: 20,
+  },
+  dateText: {
+    fontSize: 12,
+    color: COLORS.TEXT_LIGHT,
+    fontStyle: 'italic',
   },
 });
 
