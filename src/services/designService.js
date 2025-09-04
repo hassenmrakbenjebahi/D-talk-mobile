@@ -21,12 +21,7 @@ class DesignService extends BaseApiService {
     const extension = fileName.toLowerCase().substring(fileName.lastIndexOf('.'));
     const expectedMimeType = expectedMimeTypes[extension];
     
-    console.log('🧪 MIME type test:', {
-      fileName: fileName,
-      extension: extension,
-      expectedMimeType: expectedMimeType,
-      isValid: !!expectedMimeType
-    });
+    
     
     return expectedMimeType || 'application/octet-stream';
   }
@@ -104,16 +99,7 @@ class DesignService extends BaseApiService {
           }
         }
         
-        console.log('📸 Image file details:', {
-          uri: imageUri,
-          type: imageType,
-          name: fileName,
-          originalName: imageName,
-          originalMimeType: designData.imageFile.mimeType,
-          size: designData.imageFile.fileSize,
-          width: designData.imageFile.width,
-          height: designData.imageFile.height
-        });
+       
         
         // Validate that we have a proper image file
         if (!['image/jpeg', 'image/png'].includes(imageType)) {
@@ -156,13 +142,7 @@ class DesignService extends BaseApiService {
           throw new Error('Invalid origin file format. Only AI (.ai) and PSD (.psd) files are allowed.');
         }
         
-        console.log('📄 Origin file details:', {
-          uri: fileUri,
-          type: fileType,
-          name: fileName,
-          size: designData.originFile.size,
-          originalMimeType: designData.originFile.mimeType
-        });
+       
         
         // Create the file object with explicit MIME type
         const originFileObject = {
@@ -171,7 +151,6 @@ class DesignService extends BaseApiService {
           name: fileName,
         };
         
-        console.log('📄 Final origin file object:', originFileObject);
         
         // Try a more explicit approach for React Native FormData
         if (fileName.toLowerCase().endsWith('.ai')) {
@@ -181,7 +160,6 @@ class DesignService extends BaseApiService {
             type: 'application/postscript',
             name: fileName,
           });
-          console.log('✅ AI file appended with MIME type: application/postscript');
         } else if (fileName.toLowerCase().endsWith('.psd')) {
           // For PSD files, ensure we use the exact MIME type the backend expects
           formData.append('originFile', {
@@ -189,7 +167,6 @@ class DesignService extends BaseApiService {
             type: 'image/vnd.adobe.photoshop',
             name: fileName,
           });
-          console.log('✅ PSD file appended with MIME type: image/vnd.adobe.photoshop');
         }
       }
 
@@ -207,22 +184,9 @@ class DesignService extends BaseApiService {
         });
       }
 
-      // Debug FormData contents
-      console.log('📦 FormData contents:');
-      for (let [key, value] of formData._parts) {
-        if (typeof value === 'object' && value.uri) {
-          console.log(`  ${key}: [File: ${value.name}, Type: ${value.type}, URI: ${value.uri}]`);
-        } else {
-          console.log(`  ${key}:`, value);
-        }
-      }
+     
 
-      // Additional debugging for the request
-      console.log('🌐 Making API request to:', API_ENDPOINTS.DESIGN.ADD);
-      console.log('📋 Request headers:', {
-        'Content-Type': 'multipart/form-data',
-        'Authorization': this.client.defaults.headers.common['Authorization'] ? 'Bearer [HIDDEN]' : 'Not set'
-      });
+    
 
       // Use BaseApiService post method
       const response = await this.post(API_ENDPOINTS.DESIGN.ADD, formData, {
@@ -237,7 +201,6 @@ class DesignService extends BaseApiService {
         },
       });
 
-      console.log('✅ Design added successfully:', response);
       
       // Handle ResponseHandler format: { data, httpStatus, message }
       if (response && response.data) {
@@ -267,7 +230,6 @@ class DesignService extends BaseApiService {
       // Use BaseApiService get method
       const response = await this.get(API_ENDPOINTS.DESIGN.DESIGNS);
       
-      console.log('✅ Designs retrieved successfully:', response);
       
       // Handle ResponseHandler format: { data, httpStatus, message }
       if (response && response.data) {
@@ -276,7 +238,6 @@ class DesignService extends BaseApiService {
       
       return response;
     } catch (error) {
-      console.log('❌ Get Designs Error:', error);
       throw error;
     }
   }
@@ -291,7 +252,6 @@ class DesignService extends BaseApiService {
       // Use BaseApiService get method
       const response = await this.get(`${API_ENDPOINTS.DESIGN.GET_BY_ID}/${designId}`);
       
-      console.log('✅ Design retrieved successfully:', response);
       
       // Handle ResponseHandler format: { data, httpStatus, message }
       if (response && response.data) {
@@ -300,7 +260,6 @@ class DesignService extends BaseApiService {
       
       return response;
     } catch (error) {
-      console.log('❌ Get Design Error:', error);
       throw error;
     }
   }

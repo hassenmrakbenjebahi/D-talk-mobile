@@ -13,11 +13,68 @@ import {
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { designService } from '../../services/designService';
+import { imageService } from '../../services/imageService';
 import { handleApiError } from '../../utils';
 import { ErrorAlert } from '../../components';
 
 const { width } = Dimensions.get('window');
 const cardWidth = (width - 60) / 2; // Account for container padding and margins
+
+// Custom hook to handle image URL generation
+const useImageUrls = (designs) => {
+  const [imageUrls, setImageUrls] = useState({});
+  const [loadingImages, setLoadingImages] = useState(new Set());
+  const [processedDesigns, setProcessedDesigns] = useState(new Set());
+
+  const loadImageUrl = useCallback(async (designId, imagePath) => {
+    if (!imagePath || imageUrls[designId] || loadingImages.has(designId)) {
+      return;
+    }
+
+    setLoadingImages(prev => new Set(prev).add(designId));
+
+    try {
+      const url = await imageService.getImageUrl(imagePath);
+      if (url) {
+        setImageUrls(prev => ({ ...prev, [designId]: url }));
+      }
+    } catch (error) {
+      console.error(`Error loading image for design ${designId}:`, error);
+    } finally {
+      setLoadingImages(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(designId);
+        return newSet;
+      });
+    }
+  }, []);
+
+  // Load image URLs for new designs
+  useEffect(() => {
+    const newDesigns = designs.filter(design => 
+      design.imagePath && 
+      !processedDesigns.has(design.idDesign) &&
+      !imageUrls[design.idDesign] && 
+      !loadingImages.has(design.idDesign)
+    );
+
+    if (newDesigns.length > 0) {
+      // Mark these designs as processed
+      setProcessedDesigns(prev => {
+        const newSet = new Set(prev);
+        newDesigns.forEach(design => newSet.add(design.idDesign));
+        return newSet;
+      });
+
+      // Load images for new designs
+      newDesigns.forEach(design => {
+        loadImageUrl(design.idDesign, design.imagePath);
+      });
+    }
+  }, [designs, loadImageUrl, imageUrls, loadingImages, processedDesigns]);
+
+  return { imageUrls, loadingImages };
+};
 
 const MyDesignsScreen = ({ navigation }) => {
   const [selectedFilter, setSelectedFilter] = useState('all');
@@ -34,8 +91,8 @@ const MyDesignsScreen = ({ navigation }) => {
 
   const filters = [
     { id: 'all', label: 'All Designs' },
-    { id: 'ACTIVE', label: 'Active' },
-    { id: 'ON_HOLD', label: 'On Hold' },
+    { id: 'accepted', label: 'Active' },
+    { id: 'on_hold', label: 'On Hold' },
   ];
 
   // Load all designs from API
@@ -153,10 +210,10 @@ const MyDesignsScreen = ({ navigation }) => {
         case 'all':
           loadAllDesigns(currentPage + 1);
           break;
-        case 'ACTIVE':
+        case 'accepted':
           loadApprovedDesigns(currentPage + 1);
           break;
-        case 'ON_HOLD':
+        case 'on_hold':
           loadPendingDesigns(currentPage + 1);
           break;
       }
@@ -169,10 +226,10 @@ const MyDesignsScreen = ({ navigation }) => {
       case 'all':
         loadAllDesigns(0, true);
         break;
-      case 'ACTIVE':
+      case 'accepted':
         loadApprovedDesigns(0, true);
         break;
-      case 'ON_HOLD':
+        case 'on_hold':
         loadPendingDesigns(0, true);
         break;
     }
@@ -194,12 +251,12 @@ const MyDesignsScreen = ({ navigation }) => {
           loadAllDesigns(0);
         }
         break;
-      case 'ACTIVE':
+      case 'accepted':
         if (approvedDesigns.length === 0) {
           loadApprovedDesigns(0);
         }
         break;
-      case 'ON_HOLD':
+      case 'on_hold':
         if (pendingDesigns.length === 0) {
           loadPendingDesigns(0);
         }
@@ -209,22 +266,35 @@ const MyDesignsScreen = ({ navigation }) => {
 
   // Get current designs based on selected filter
   const getCurrentDesigns = () => {
+    let designs;
     switch (selectedFilter) {
       case 'all':
-        return allDesigns;
-      case 'ACTIVE':
-        return approvedDesigns;
-      case 'ON_HOLD':
-        return pendingDesigns;
+        designs = allDesigns;
+        break;
+      case 'accepted':
+        designs = approvedDesigns;
+        break;
+      case 'on_hold':
+        designs = pendingDesigns;
+        break;
       default:
-        return allDesigns;
+        designs = allDesigns;
     }
+    
+    // Filter out rejected designs from all filters
+    return designs.filter(design => design.status?.toLowerCase() !== 'rejected');
   };
 
+  // Use the custom hook to handle image URLs
+  const currentDesigns = getCurrentDesigns();
+  const { imageUrls, loadingImages } = useImageUrls(currentDesigns);
+
   const getStatusColor = (status) => {
-    switch (status) {
-      case 'ACTIVE': return '#4CAF50';
-      case 'ON_HOLD': return '#FF9800';
+    switch (status?.toUpperCase()) {
+      case 'ACTIVE':
+      case 'ACCEPTED': return '#4CAF50';
+      case 'ON_HOLD':
+      case 'ONHOLD': return '#FF9800';
       case 'REJECTED': return '#F44336';
       case 'PENDING': return '#2196F3';
       default: return '#666';
@@ -232,42 +302,59 @@ const MyDesignsScreen = ({ navigation }) => {
   };
 
   const getStatusText = (status) => {
-    switch (status) {
-      case 'ACTIVE': return 'Active';
-      case 'ON_HOLD': return 'On Hold';
+    switch (status?.toUpperCase()) {
+      case 'ACTIVE':
+      case 'ACCEPTED': return 'Active';
+      case 'ON_HOLD':
+      case 'ONHOLD': return 'On Hold';
       case 'REJECTED': return 'Rejected';
       case 'PENDING': return 'Pending';
       default: return 'Unknown';
     }
   };
 
-  const renderDesignCard = ({ item }) => (
-    <TouchableOpacity 
-      style={styles.designCard}
-      onPress={() => navigation.navigate('DetailDesignScreen', { design: item })}
-    >
-      <View style={styles.imageContainer}>
-        <Image 
-          source={{ 
-            uri: `http://192.168.178.88:8089/api/v1/design/images/${item.imagePath}` 
-          }} 
-          style={styles.designImage}
-          defaultSource={require('../../../assets/images/designs/elegant.png')}
-        />
-        <View style={[styles.statusBadge, { backgroundColor: getStatusColor(item.status) }]}>
-          <Text style={styles.statusText}>{getStatusText(item.status)}</Text>
+  const renderDesignCard = ({ item }) => {
+    const imageUrl = imageUrls[item.idDesign];
+    const isImageLoading = loadingImages.has(item.idDesign);
+    const defaultImage = require('../../../assets/images/designs/elegant.png');
+
+    return (
+      <TouchableOpacity 
+        style={styles.designCard}
+        onPress={() => navigation.navigate('DetailDesignScreen', { designId: item.idDesign })}
+      >
+        <View style={styles.imageContainer}>
+          {isImageLoading ? (
+            <View style={[styles.designImage, styles.imageLoadingContainer]}>
+              <ActivityIndicator size="small" color="#8B4513" />
+            </View>
+          ) : (
+            <Image 
+              source={{ 
+                uri: imageUrl || item.imagePath || defaultImage
+              }} 
+              style={styles.designImage}
+              defaultSource={defaultImage}
+              onError={() => {
+                console.log(`Failed to load image for design ${item.idDesign}`);
+              }}
+            />
+          )}
+          <View style={[styles.statusBadge, { backgroundColor: getStatusColor(item.status) }]}>
+            <Text style={styles.statusText}>{getStatusText(item.status)}</Text>
+          </View>
         </View>
-      </View>
-      <View style={styles.designInfo}>
-        <Text style={styles.designTitle} numberOfLines={1}>{item.name}</Text>
-        <Text style={styles.designCategory} numberOfLines={1}>{item.description || 'Design'}</Text>
-        <View style={styles.designStats}>
-          <Text style={styles.designPrice}>${item.price}</Text>
-          <Text style={styles.designTags}>{item.tags?.length || 0} tags</Text>
+        <View style={styles.designInfo}>
+          <Text style={styles.designTitle} numberOfLines={1}>{item.name}</Text>
+          <Text style={styles.designCategory} numberOfLines={1}>{item.description || 'Design'}</Text>
+          <View style={styles.designStats}>
+            <Text style={styles.designPrice}>${item.price}</Text>
+            <Text style={styles.designTags}>{item.tags?.length || 0} tags</Text>
+          </View>
         </View>
-      </View>
-    </TouchableOpacity>
-  );
+      </TouchableOpacity>
+    );
+  };
 
   const renderLoadingFooter = () => {
     if (!loadingMore) return null;
@@ -352,14 +439,14 @@ const MyDesignsScreen = ({ navigation }) => {
         </View>
       ) : (
         <FlatList
-          data={getCurrentDesigns()}
+          data={currentDesigns}
           renderItem={renderDesignCard}
           keyExtractor={(item) => item.idDesign.toString()}
           numColumns={2}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={[
             styles.designsGrid,
-            getCurrentDesigns().length === 0 && styles.emptyGrid
+            currentDesigns.length === 0 && styles.emptyGrid
           ]}
           onEndReached={loadMoreDesigns}
           onEndReachedThreshold={0.1}
@@ -522,6 +609,11 @@ const styles = StyleSheet.create({
   designImage: {
     width: '100%',
     height: '100%',
+  },
+  imageLoadingContainer: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#f5f5f5',
   },
   designInfo: {
     padding: 16,

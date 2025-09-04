@@ -1,13 +1,15 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
   TouchableOpacity,
   StyleSheet,
   Image,
+  ActivityIndicator,
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { COLORS } from '../constants';
+import { imageService } from '../services/imageService';
 
 const RejectedDesignCard = ({ design, onDelete }) => {
   // Handle API data structure
@@ -16,20 +18,56 @@ const RejectedDesignCard = ({ design, onDelete }) => {
   const designId = design.idDesign || design.id;
   const imagePath = design.imagePath;
   
-  // Use API image if available, otherwise fallback to local image
-  const imageSource = imagePath 
-    ? { uri: `http://192.168.178.88:8089/api/v1/design/images/${imagePath}` }
-    : require('../../assets/images/designs/elegant.png');
+  // State for image URL
+  const [imageUrl, setImageUrl] = useState(null);
+  const [imageLoading, setImageLoading] = useState(false);
+
+  // Load image URL when component mounts
+  useEffect(() => {
+    if (imagePath) {
+      loadImageUrl();
+    }
+  }, [imagePath]);
+
+  const loadImageUrl = async () => {
+    try {
+      setImageLoading(true);
+      const url = await imageService.getImageUrl(imagePath);
+      if (url) {
+        setImageUrl(url);
+      }
+    } catch (error) {
+      console.error('Error loading image URL for rejected design:', error);
+    } finally {
+      setImageLoading(false);
+    }
+  };
+
+  // Use SAS URL, fallback to direct path, or default image
+  const imageSource = imageUrl 
+    ? { uri: imageUrl }
+    : imagePath 
+      ? { uri: imagePath }
+      : require('../../assets/images/designs/elegant.png');
 
   return (
     <View style={styles.card}>
       {/* Image Section */}
       <View style={styles.imageContainer}>
-        <Image 
-          source={imageSource} 
-          style={styles.designImage}
-          defaultSource={require('../../assets/images/designs/elegant.png')}
-        />
+        {imageLoading ? (
+          <View style={[styles.designImage, styles.imageLoadingContainer]}>
+            <ActivityIndicator size="small" color={COLORS.PRIMARY} />
+          </View>
+        ) : (
+          <Image 
+            source={imageSource} 
+            style={styles.designImage}
+            defaultSource={require('../../assets/images/designs/elegant.png')}
+            onError={() => {
+              console.log('Failed to load rejected design image');
+            }}
+          />
+        )}
         <TouchableOpacity style={styles.deleteButton} onPress={() => onDelete(designId)}>
           <MaterialIcons name="delete" size={16} color="#999" />
         </TouchableOpacity>
@@ -87,6 +125,11 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
     resizeMode: 'cover',
+  },
+  imageLoadingContainer: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#f5f5f5',
   },
   deleteButton: {
     position: 'absolute',
