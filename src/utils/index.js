@@ -319,6 +319,66 @@ export const clearAuthToken = async () => {
   }
 };
 
+export const clearUserData = async () => {
+  try {
+    // Import AsyncStorage here to avoid circular dependencies
+    const AsyncStorage = require('@react-native-async-storage/async-storage').default;
+    await AsyncStorage.removeItem(STORAGE_KEYS.USER_DATA);
+    console.log('✅ User data cleared successfully from AsyncStorage');
+  } catch (error) {
+    console.error('❌ Error clearing user data:', error);
+    throw error;
+  }
+};
+
+export const logout = async () => {
+  try {
+    await clearAuthToken();
+    await clearUserData();
+    console.log('✅ User logged out successfully');
+  } catch (error) {
+    console.error('❌ Error during logout:', error);
+    throw error;
+  }
+};
+
+export const storeUserData = async (userData) => {
+  try {
+    // Import AsyncStorage here to avoid circular dependencies
+    const AsyncStorage = require('@react-native-async-storage/async-storage').default;
+    await AsyncStorage.setItem(STORAGE_KEYS.USER_DATA, JSON.stringify(userData));
+    console.log('✅ User data stored successfully in AsyncStorage');
+  } catch (error) {
+    console.error('❌ Error storing user data:', error);
+    throw error;
+  }
+};
+
+export const getUserData = async () => {
+  try {
+    // Import AsyncStorage here to avoid circular dependencies
+    const AsyncStorage = require('@react-native-async-storage/async-storage').default;
+    const userData = await AsyncStorage.getItem(STORAGE_KEYS.USER_DATA);
+    if (userData) {
+      return JSON.parse(userData);
+    }
+    return null;
+  } catch (error) {
+    console.error('❌ Error getting user data:', error);
+    return null;
+  }
+};
+
+export const getUserRole = async () => {
+  try {
+    const userData = await getUserData();
+    return userData?.role || null;
+  } catch (error) {
+    console.error('❌ Error getting user role:', error);
+    return null;
+  }
+};
+
 // Check if user is authenticated
 export const isAuthenticated = async () => {
   try {

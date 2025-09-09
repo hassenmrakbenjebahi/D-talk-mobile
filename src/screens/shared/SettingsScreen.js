@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import {
   View,
   Text,
@@ -9,11 +9,14 @@ import {
   TextInput,
   Image,
   Switch,
-  Alert,
+  ActivityIndicator,
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { COLORS } from '../../constants';
+import { userService, imageService } from '../../services';
+import { useUser } from '../../context';
+import { CustomDatePicker, SuccessAlert, ErrorAlert } from '../../components';
 
 const SettingsScreen = ({ navigation, userType = 'designer' }) => {
   // State Management
@@ -22,6 +25,19 @@ const SettingsScreen = ({ navigation, userType = 'designer' }) => {
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [profileImage, setProfileImage] = useState(require('../../../assets/images/user.jpeg'));
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [userProfile, setUserProfile] = useState(null);
+  
+  
+  // Alert states
+  const [showSuccessAlert, setShowSuccessAlert] = useState(false);
+  const [showErrorAlert, setShowErrorAlert] = useState(false);
+  const [alertMessage, setAlertMessage] = useState('');
+  const [alertTitle, setAlertTitle] = useState('');
+  
+  // Use User Context
+  const { userRole, isFashionDesigner, updateUser } = useUser();
   
   // Configuration based on user type
   const config = {
@@ -39,30 +55,287 @@ const SettingsScreen = ({ navigation, userType = 'designer' }) => {
 
   const currentConfig = config[userType];
   
+  // Alert helper functions
+  const showSuccess = (title, message) => {
+    setAlertTitle(title);
+    setAlertMessage(message);
+    setShowSuccessAlert(true);
+  };
+  
+  const showError = (title, message) => {
+    setAlertTitle(title);
+    setAlertMessage(message);
+    setShowErrorAlert(true);
+  };
+  
+  const hideAlerts = () => {
+    setShowSuccessAlert(false);
+    setShowErrorAlert(false);
+  };
+
+  // Email validation function (matching backend @Email and @NotBlank)
+  const validateEmail = (email) => {
+    if (!email || email.trim() === '') {
+      return 'Email is mandatory';
+    }
+    
+    // Email regex pattern matching backend @Email validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email.trim())) {
+      return 'Email must be valid';
+    }
+    
+    return '';
+  };
+
+  // Password validation functions
+  const validateNewPassword = (password) => {
+    if (!password || password.length < 8) {
+      return 'Password must be at least 8 characters';
+    }
+    return '';
+  };
+
+  const validateConfirmPassword = (confirmPassword, newPassword) => {
+    if (!confirmPassword) {
+      return 'Please confirm your password';
+    }
+    if (confirmPassword !== newPassword) {
+      return 'New password and confirmation do not match';
+    }
+    return '';
+  };
+
+  const validateAllPasswords = () => {
+    const newPasswordError = validateNewPassword(authInfo.newPassword);
+    const confirmPasswordError = validateConfirmPassword(authInfo.confirmPassword, authInfo.newPassword);
+    
+    setPasswordErrors({
+      newPassword: newPasswordError,
+      confirmPassword: confirmPasswordError,
+    });
+    
+    return !newPasswordError && !confirmPasswordError;
+  };
+
+  const validateAllAuthFields = () => {
+    const emailValidation = validateEmail(authInfo.email);
+    setEmailError(emailValidation);
+    
+    // Only validate passwords if they are provided
+    const hasPasswordFields = authInfo.newPassword || authInfo.confirmPassword;
+    if (hasPasswordFields) {
+      const passwordValidation = validateAllPasswords();
+      return !emailValidation && passwordValidation;
+    }
+    
+    return !emailValidation;
+  };
+
+  // Contact validation functions (matching backend DTO)
+  const validateCountry = (country) => {
+    if (!country || country.trim() === '') {
+      return 'Country is mandatory';
+    }
+    return '';
+  };
+
+  const validateCountryCode = (countryCode) => {
+    if (countryCode && countryCode.length > 4) {
+      return 'Country code must be less than 4 characters';
+    }
+    return '';
+  };
+
+  const validateAddress = (address) => {
+    if (!address || address.trim() === '') {
+      return 'Address is mandatory';
+    }
+    return '';
+  };
+
+  const validatePhone = (phone) => {
+    if (!phone || phone.trim() === '') {
+      return 'Phone number is required';
+    }
+    // Phone regex matching backend pattern: ^\\+?[0-9. ()-]{7,25}$
+    const phoneRegex = /^\+?[0-9. ()-]{7,25}$/;
+    if (!phoneRegex.test(phone.trim())) {
+      return 'Phone number must be valid';
+    }
+    return '';
+  };
+
+  const validateAllContactFields = () => {
+    const countryError = validateCountry(contactInfo.country);
+    const countryCodeError = validateCountryCode(contactInfo.countryCode);
+    const addressError = validateAddress(contactInfo.state);
+    const phoneError = validatePhone(contactInfo.phoneNumber);
+    
+    setContactErrors({
+      country: countryError,
+      countryCode: countryCodeError,
+      address: addressError,
+      phone: phoneError,
+    });
+    
+    return !countryError && !countryCodeError && !addressError && !phoneError;
+  };
+  
   // Form States
   const [personalInfo, setPersonalInfo] = useState({
-    firstName: 'Arij',
-    lastName: 'Berriche',
-    dateOfBirth: '13/02/1996',
+    firstName: '',
+    lastName: '',
+    dateOfBirth: '',
   });
   
   const [authInfo, setAuthInfo] = useState({
-    email: 'arijber96@gmail.com',
+    email: '',
     currentPassword: '',
     newPassword: '',
     confirmPassword: '',
   });
+
+  // Email validation state
+  const [emailError, setEmailError] = useState('');
+
+  // Password validation states
+  const [passwordErrors, setPasswordErrors] = useState({
+    newPassword: '',
+    confirmPassword: '',
+  });
+
+  // Contact validation states
+  const [contactErrors, setContactErrors] = useState({
+    country: '',
+    countryCode: '',
+    address: '',
+    phone: '',
+  });
   
   const [contactInfo, setContactInfo] = useState({
-    country: 'Tunis X',
-    state: 'Les Jardins de Carthage, Tunis',
-    phoneNumber: '+216 96 545 011',
+    country: '',
+    countryCode: '',
+    state: '',
+    phoneNumber: '',
   });
   
   const [professionalInfo, setProfessionalInfo] = useState({
-    portfolioLink: currentConfig.professionalPlaceholder,
-    socialMediaLink: 'https://socialmedialink.com',
+    portfolioLink: '',
+    socialMediaLink: '',
   });
+
+  // Fetch user profile data on component mount
+  useEffect(() => {
+    fetchUserProfile();
+  }, []);
+
+  const fetchUserProfile = async () => {
+    try {
+      setIsLoading(true);
+      const profile = await userService.getUserProfile();
+      setUserProfile(profile);
+      
+      // Update form states with fetched data
+      const formattedDate = profile.dateOfBirth ? formatDate(profile.dateOfBirth) : '';
+      setPersonalInfo({
+        firstName: profile.name || '',
+        lastName: profile.lastName || '',
+        dateOfBirth: formattedDate,
+      });
+      
+      setAuthInfo(prev => ({
+        ...prev,
+        email: profile.email || '',
+      }));
+      
+      // Debug logging to check email initialization
+      console.log('🔍 Profile email loaded:', profile.email);
+      console.log('🔍 AuthInfo email set to:', profile.email || '');
+      
+      setContactInfo({
+        country: profile.country || '',
+        countryCode: profile.countryCode || '',
+        state: profile.adress || '',
+        phoneNumber: profile.phoneNumber || '',
+      });
+
+      // Debug logging to check contact info initialization
+      console.log('🔍 Profile contact info loaded:', {
+        country: profile.country,
+        countryCode: profile.countryCode,
+        adress: profile.adress,
+        phoneNumber: profile.phoneNumber,
+      });
+      console.log('🔍 ContactInfo set to:', {
+        country: profile.country || '',
+        countryCode: profile.countryCode || '',
+        state: profile.adress || '',
+        phoneNumber: profile.phoneNumber || '',
+      });
+      
+      setProfessionalInfo({
+        portfolioLink: profile.portfolioUrl || '',
+        socialMediaLink: profile.instagramUrl || '',
+      });
+
+      // Update profile image if available
+      if (profile.image) {
+        try {
+          // Use imageService to get the proper SAS URL for the image
+          const imageUrl = await imageService.getImageUrl(profile.image);
+          if (imageUrl) {
+            setProfileImage({ uri: imageUrl });
+          } else {
+            // Fallback to default image if SAS URL generation fails
+            setProfileImage(require('../../../assets/images/user.jpeg'));
+          }
+        } catch (error) {
+          console.error('Error loading profile image:', error);
+          // Fallback to default image if there's an error
+          setProfileImage(require('../../../assets/images/user.jpeg'));
+        }
+      } else {
+        // No profile image, use default
+        setProfileImage(require('../../../assets/images/user.jpeg'));
+      }
+      
+    } catch (error) {
+      console.error('Error fetching user profile:', error);
+      showError('Error', 'Failed to load profile data. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const formatDate = (dateString) => {
+    if (!dateString) return '';
+    try {
+      const date = new Date(dateString);
+      return date.toLocaleDateString('en-GB'); // DD/MM/YYYY format
+    } catch (error) {
+      return dateString;
+    }
+  };
+
+  const handleDateChange = (formattedDate) => {
+    setPersonalInfo(prev => ({
+      ...prev,
+      dateOfBirth: formattedDate
+    }));
+  };
+
+  const convertToISOFormat = (dateString) => {
+    if (!dateString) return null;
+    try {
+      // Return the date in DD/MM/YYYY format as expected by the backend
+      // (same format used in signup screens)
+      return dateString;
+    } catch (error) {
+      console.error('Error converting date to ISO format:', error);
+      return null;
+    }
+  };
 
   // Handlers
   const handleBack = useCallback(() => {
@@ -71,25 +344,182 @@ const SettingsScreen = ({ navigation, userType = 'designer' }) => {
 
   const handleTabChange = useCallback((tab) => {
     setActiveTab(tab);
-  }, []);
+    // Debug logging to check if email is preserved during tab changes
+    console.log('🔍 Tab changed to:', tab, 'Email value:', authInfo.email);
+  }, [authInfo.email]);
 
-  const handleSaveChanges = useCallback(() => {
-    Alert.alert(
-      'Success',
-      'Your changes have been saved successfully!',
-      [{ text: 'OK' }]
-    );
-  }, []);
+  const handleSaveChanges = useCallback(async () => {
+    try {
+      setIsSaving(true);
+      
+      let response;
+      
+      switch (activeTab) {
+        case 'personal':
+          // Validate required fields for personal info
+          if (!personalInfo.firstName.trim()) {
+            showError('Validation Error', 'First name is required');
+            setIsSaving(false);
+            return;
+          }
+          if (!personalInfo.lastName.trim()) {
+            showError('Validation Error', 'Last name is required');
+            setIsSaving(false);
+            return;
+          }
+
+          const personalData = {
+            name: personalInfo.firstName.trim(),
+            lastName: personalInfo.lastName.trim(),
+            dateOfBirth: personalInfo.dateOfBirth ? convertToISOFormat(personalInfo.dateOfBirth) : null,
+          };
+          
+          // Add image file if it was changed (not the default asset image)
+          if (profileImage && profileImage.uri && !profileImage.uri.includes('assets')) {
+            personalData.imageFile = profileImage;
+          }
+          
+          response = await userService.updatePersonalInfo(personalData);
+          break;
+          
+        case 'auth':
+          // Validate only email field
+          if (!validateAllAuthFields()) {
+            showError('Validation Error', 'Please fix email validation errors before saving');
+            setIsSaving(false);
+            return;
+          }
+
+          const authData = {
+            email: authInfo.email.trim(),
+            currentPassword: authInfo.currentPassword.trim(),
+            newPassword: authInfo.newPassword.trim(),
+            confirmPassword: authInfo.confirmPassword.trim(),
+          };
+          
+          // Debug logging to check data before sending
+          console.log('🔍 Auth data being sent:', authData);
+          console.log('🔍 Email value:', authData.email);
+          console.log('🔍 Email type:', typeof authData.email);
+          
+          // Additional validation to ensure email is not null or empty
+          if (!authData.email || authData.email === '') {
+            showError('Validation Error', 'Email cannot be empty');
+            setIsSaving(false);
+            return;
+          }
+
+          // Ensure email is a valid string
+          if (typeof authData.email !== 'string') {
+            showError('Validation Error', 'Email must be a valid string');
+            setIsSaving(false);
+            return;
+          }
+          
+          response = await userService.updateAuthInfo(authData);
+          break;
+          
+        case 'contact':
+          // Validate all contact fields
+          if (!validateAllContactFields()) {
+            showError('Validation Error', 'Please fix all validation errors before saving');
+            setIsSaving(false);
+            return;
+          }
+
+          const contactData = {
+            country: contactInfo.country.trim(),
+            countryCode: contactInfo.countryCode.trim(),
+            adress: contactInfo.state.trim(),
+            phone: contactInfo.phoneNumber.trim(),
+          };
+
+          // Debug logging to check data before sending
+          console.log('🔍 Contact data being sent:', contactData);
+          
+          response = await userService.updateContactInfo(contactData);
+          break;
+          
+        case 'professional':
+          const professionalData = {
+            portfolioUrl: professionalInfo.portfolioLink?.trim() || '',
+            instagramUrl: professionalInfo.socialMediaLink?.trim() || '',
+          };
+
+          // Debug logging to check data before sending
+          console.log('🔍 Professional data being sent:', professionalData);
+          
+          response = await userService.updateProfessionalInfo(professionalData);
+          break;
+          
+        default:
+          throw new Error('Invalid tab selected');
+      }
+      
+      // Show success message
+      showSuccess('Success', 'Your changes have been saved successfully!');
+      
+      // Refresh profile data to show updated information
+      await fetchUserProfile();
+      
+    } catch (error) {
+      console.error('Error saving profile:', error);
+      
+      // Extract more specific error message from API response
+      let errorMessage = 'Failed to save changes. Please try again.';
+      let errorTitle = 'Error';
+      
+      if (error.response?.data?.message) {
+        errorMessage = error.response.data.message;
+      } else if (error.response?.data?.details) {
+        errorMessage = error.response.data.details;
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+      
+      // Handle specific backend validation errors
+      if (errorMessage.includes('Email already in use')) {
+        errorTitle = 'Email Error';
+        errorMessage = 'This email is already in use by another account.';
+      } else if (errorMessage.includes('Old password is incorrect')) {
+        errorTitle = 'Password Error';
+        errorMessage = 'Current password is incorrect.';
+      } else if (errorMessage.includes('New password and confirmation do not match')) {
+        errorTitle = 'Password Error';
+        errorMessage = 'New password and confirmation do not match.';
+      } else if (errorMessage.includes('Email is mandatory')) {
+        errorTitle = 'Validation Error';
+        errorMessage = 'Email is required.';
+      } else if (errorMessage.includes('Email must be valid')) {
+        errorTitle = 'Validation Error';
+        errorMessage = 'Please enter a valid email address.';
+      } else if (errorMessage.includes('country is mandatory')) {
+        errorTitle = 'Validation Error';
+        errorMessage = 'Country is required.';
+      } else if (errorMessage.includes('address is mandatory')) {
+        errorTitle = 'Validation Error';
+        errorMessage = 'Address is required.';
+      } else if (errorMessage.includes('Phone number must be valid')) {
+        errorTitle = 'Validation Error';
+        errorMessage = 'Please enter a valid phone number.';
+      } else if (errorMessage.includes('Country code must be less than 4 characters')) {
+        errorTitle = 'Validation Error';
+        errorMessage = 'Country code must be less than 4 characters.';
+      } else if (errorMessage.includes('Invalid image file')) {
+        errorTitle = 'Image Error';
+        errorMessage = 'Invalid image file. Only JPG, JPEG or PNG formats are allowed.';
+      }
+      
+      showError(errorTitle, errorMessage);
+    } finally {
+      setIsSaving(false);
+    }
+  }, [activeTab, personalInfo, authInfo, contactInfo, professionalInfo, profileImage]);
 
   const handleCancel = useCallback(() => {
-    Alert.alert(
-      'Cancel Changes',
-      'Are you sure you want to cancel? All unsaved changes will be lost.',
-      [
-        { text: 'No', style: 'cancel' },
-        { text: 'Yes', onPress: () => navigation.goBack() }
-      ]
-    );
+    // For now, just go back without confirmation
+    // You can implement a custom confirmation modal if needed
+    navigation.goBack();
   }, [navigation]);
 
   const handleUploadPhoto = useCallback(async () => {
@@ -98,11 +528,7 @@ const SettingsScreen = ({ navigation, userType = 'designer' }) => {
       const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
       
       if (status !== 'granted') {
-        Alert.alert(
-          'Permission Required',
-          'Sorry, we need camera roll permissions to upload photos.',
-          [{ text: 'OK' }]
-        );
+        showError('Permission Required', 'Sorry, we need camera roll permissions to upload photos.');
         return;
       }
 
@@ -115,11 +541,28 @@ const SettingsScreen = ({ navigation, userType = 'designer' }) => {
       });
 
       if (!result.canceled && result.assets && result.assets[0]) {
-        setProfileImage({ uri: result.assets[0].uri });
-        Alert.alert('Success', 'Profile photo updated successfully!');
+        const asset = result.assets[0];
+        
+        // Debug logging for image picker
+        console.log('🔍 Image picker result (upload):', {
+          uri: asset.uri,
+          mimeType: asset.mimeType,
+          width: asset.width,
+          height: asset.height,
+          fileName: asset.fileName,
+        });
+        
+        // Store the full asset object which includes uri, mimeType, etc.
+        setProfileImage({
+          uri: asset.uri,
+          mimeType: asset.mimeType,
+          width: asset.width,
+          height: asset.height,
+        });
+        showSuccess('Success', 'Profile photo updated successfully!');
       }
     } catch (error) {
-      Alert.alert('Error', 'Failed to upload photo. Please try again.');
+      showError('Error', 'Failed to upload photo. Please try again.');
       console.error('Upload photo error:', error);
     }
   }, []);
@@ -130,11 +573,7 @@ const SettingsScreen = ({ navigation, userType = 'designer' }) => {
       const { status } = await ImagePicker.requestCameraPermissionsAsync();
       
       if (status !== 'granted') {
-        Alert.alert(
-          'Permission Required',
-          'Sorry, we need camera permissions to take photos.',
-          [{ text: 'OK' }]
-        );
+        showError('Permission Required', 'Sorry, we need camera permissions to take photos.');
         return;
       }
 
@@ -146,11 +585,28 @@ const SettingsScreen = ({ navigation, userType = 'designer' }) => {
       });
 
       if (!result.canceled && result.assets && result.assets[0]) {
-        setProfileImage({ uri: result.assets[0].uri });
-        Alert.alert('Success', 'Profile photo updated successfully!');
+        const asset = result.assets[0];
+        
+        // Debug logging for camera
+        console.log('🔍 Image picker result (camera):', {
+          uri: asset.uri,
+          mimeType: asset.mimeType,
+          width: asset.width,
+          height: asset.height,
+          fileName: asset.fileName,
+        });
+        
+        // Store the full asset object which includes uri, mimeType, etc.
+        setProfileImage({
+          uri: asset.uri,
+          mimeType: asset.mimeType,
+          width: asset.width,
+          height: asset.height,
+        });
+        showSuccess('Success', 'Profile photo updated successfully!');
       }
     } catch (error) {
-      Alert.alert('Error', 'Failed to take photo. Please try again.');
+      showError('Error', 'Failed to take photo. Please try again.');
       console.error('Take photo error:', error);
     }
   }, []);
@@ -165,7 +621,9 @@ const SettingsScreen = ({ navigation, userType = 'designer' }) => {
     </View>
   );
 
-  const renderTabs = () => (
+  const renderTabs = () => {
+    
+    return (
     <ScrollView 
       horizontal 
       showsHorizontalScrollIndicator={false}
@@ -213,6 +671,8 @@ const SettingsScreen = ({ navigation, userType = 'designer' }) => {
         </Text>
       </TouchableOpacity>
       
+        {/* Only show professional info tab for designers, not fashion designers */}
+        {!isFashionDesigner && (
         <TouchableOpacity 
         style={[styles.tab, activeTab === 'professional' && styles.activeTab]}
         onPress={() => handleTabChange('professional')}
@@ -226,8 +686,10 @@ const SettingsScreen = ({ navigation, userType = 'designer' }) => {
           Professional Info
         </Text>
       </TouchableOpacity>
+        )}
     </ScrollView>
   );
+  };
 
   const renderPersonalInfo = () => (
     <View style={styles.content}>
@@ -281,14 +743,12 @@ const SettingsScreen = ({ navigation, userType = 'designer' }) => {
         
         <View style={styles.inputGroup}>
           <Text style={styles.inputLabel}>Date of birth</Text>
-          <View style={styles.inputContainer}>
-            <TextInput
-              style={styles.textInput}
+          <CustomDatePicker
               value={personalInfo.dateOfBirth}
-              onChangeText={(text) => setPersonalInfo(prev => ({ ...prev, dateOfBirth: text }))}
+            onDateChange={handleDateChange}
+            placeholder="Select date"
+            style={styles.datePickerStyle}
             />
-            <MaterialIcons name="edit" size={16} color={COLORS.TEXT_SECONDARY} />
-          </View>
         </View>
       </View>
     </View>
@@ -300,15 +760,30 @@ const SettingsScreen = ({ navigation, userType = 'designer' }) => {
       
       <View style={styles.inputGroup}>
         <Text style={styles.inputLabel}>Email</Text>
-        <View style={styles.inputContainer}>
+        <View style={[
+          styles.inputContainer,
+          emailError && styles.inputContainerError
+        ]}>
           <TextInput
             style={styles.textInput}
             value={authInfo.email}
-            onChangeText={(text) => setAuthInfo(prev => ({ ...prev, email: text }))}
+            onChangeText={(text) => {
+              setAuthInfo(prev => ({ ...prev, email: text }));
+              // Real-time email validation
+              const error = validateEmail(text);
+              setEmailError(error);
+              // Debug logging
+              console.log('🔍 Email input changed to:', text);
+            }}
             keyboardType="email-address"
+            autoCapitalize="none"
+            autoCorrect={false}
           />
           <MaterialIcons name="edit" size={16} color={COLORS.TEXT_SECONDARY} />
         </View>
+        {emailError ? (
+          <Text style={styles.errorText}>{emailError}</Text>
+        ) : null}
       </View>
       
       <View style={styles.inputGroup}>
@@ -333,11 +808,24 @@ const SettingsScreen = ({ navigation, userType = 'designer' }) => {
       
       <View style={styles.inputGroup}>
         <Text style={styles.inputLabel}>New Password</Text>
-        <View style={styles.inputContainer}>
+        <View style={[
+          styles.inputContainer,
+          passwordErrors.newPassword && styles.inputContainerError
+        ]}>
           <TextInput
             style={styles.textInput}
             value={authInfo.newPassword}
-            onChangeText={(text) => setAuthInfo(prev => ({ ...prev, newPassword: text }))}
+            onChangeText={(text) => {
+              setAuthInfo(prev => ({ ...prev, newPassword: text }));
+              // Real-time password validation
+              const newPasswordError = validateNewPassword(text);
+              const confirmPasswordError = validateConfirmPassword(authInfo.confirmPassword, text);
+              setPasswordErrors(prev => ({ 
+                ...prev, 
+                newPassword: newPasswordError,
+                confirmPassword: confirmPasswordError
+              }));
+            }}
             placeholder="Add New Password"
             secureTextEntry={!showNewPassword}
           />
@@ -349,15 +837,26 @@ const SettingsScreen = ({ navigation, userType = 'designer' }) => {
             />
           </TouchableOpacity>
         </View>
+        {passwordErrors.newPassword ? (
+          <Text style={styles.errorText}>{passwordErrors.newPassword}</Text>
+        ) : null}
       </View>
       
       <View style={styles.inputGroup}>
         <Text style={styles.inputLabel}>Confirm Password</Text>
-        <View style={styles.inputContainer}>
+        <View style={[
+          styles.inputContainer,
+          passwordErrors.confirmPassword && styles.inputContainerError
+        ]}>
           <TextInput
             style={styles.textInput}
             value={authInfo.confirmPassword}
-            onChangeText={(text) => setAuthInfo(prev => ({ ...prev, confirmPassword: text }))}
+            onChangeText={(text) => {
+              setAuthInfo(prev => ({ ...prev, confirmPassword: text }));
+              // Real-time confirm password validation
+              const error = validateConfirmPassword(text, authInfo.newPassword);
+              setPasswordErrors(prev => ({ ...prev, confirmPassword: error }));
+            }}
             placeholder="Confirm New Password"
             secureTextEntry={!showConfirmPassword}
           />
@@ -369,6 +868,9 @@ const SettingsScreen = ({ navigation, userType = 'designer' }) => {
             />
         </TouchableOpacity>
         </View>
+        {passwordErrors.confirmPassword ? (
+          <Text style={styles.errorText}>{passwordErrors.confirmPassword}</Text>
+        ) : null}
       </View>
     </View>
   );
@@ -379,39 +881,98 @@ const SettingsScreen = ({ navigation, userType = 'designer' }) => {
       
       <View style={styles.inputGroup}>
         <Text style={styles.inputLabel}>Country</Text>
-        <View style={styles.inputContainer}>
+        <View style={[
+          styles.inputContainer,
+          contactErrors.country && styles.inputContainerError
+        ]}>
           <TextInput
             style={styles.textInput}
             value={contactInfo.country}
-            onChangeText={(text) => setContactInfo(prev => ({ ...prev, country: text }))}
+            onChangeText={(text) => {
+              setContactInfo(prev => ({ ...prev, country: text }));
+              // Real-time validation
+              const error = validateCountry(text);
+              setContactErrors(prev => ({ ...prev, country: error }));
+            }}
           />
           <MaterialIcons name="edit" size={16} color={COLORS.TEXT_SECONDARY} />
         </View>
+        {contactErrors.country ? (
+          <Text style={styles.errorText}>{contactErrors.country}</Text>
+        ) : null}
       </View>
 
       <View style={styles.inputGroup}>
-        <Text style={styles.inputLabel}>State</Text>
-        <View style={styles.inputContainer}>
+        <Text style={styles.inputLabel}>Address</Text>
+        <View style={[
+          styles.inputContainer,
+          contactErrors.address && styles.inputContainerError
+        ]}>
           <TextInput
             style={styles.textInput}
             value={contactInfo.state}
-            onChangeText={(text) => setContactInfo(prev => ({ ...prev, state: text }))}
+            onChangeText={(text) => {
+              setContactInfo(prev => ({ ...prev, state: text }));
+              // Real-time validation
+              const error = validateAddress(text);
+              setContactErrors(prev => ({ ...prev, address: error }));
+            }}
           />
           <MaterialIcons name="edit" size={16} color={COLORS.TEXT_SECONDARY} />
         </View>
+        {contactErrors.address ? (
+          <Text style={styles.errorText}>{contactErrors.address}</Text>
+        ) : null}
+      </View>
+
+      <View style={styles.inputGroup}>
+        <Text style={styles.inputLabel}>Country Code</Text>
+        <View style={[
+          styles.inputContainer,
+          contactErrors.countryCode && styles.inputContainerError
+        ]}>
+          <TextInput
+            style={styles.textInput}
+            value={contactInfo.countryCode}
+            onChangeText={(text) => {
+              setContactInfo(prev => ({ ...prev, countryCode: text }));
+              // Real-time validation
+              const error = validateCountryCode(text);
+              setContactErrors(prev => ({ ...prev, countryCode: error }));
+            }}
+            placeholder="e.g., +1, +33, +216"
+            maxLength={4}
+          />
+          <MaterialIcons name="edit" size={16} color={COLORS.TEXT_SECONDARY} />
+        </View>
+        {contactErrors.countryCode ? (
+          <Text style={styles.errorText}>{contactErrors.countryCode}</Text>
+        ) : null}
       </View>
 
       <View style={styles.inputGroup}>
         <Text style={styles.inputLabel}>Phone number</Text>
-        <View style={styles.inputContainer}>
+        <View style={[
+          styles.inputContainer,
+          contactErrors.phone && styles.inputContainerError
+        ]}>
           <TextInput
             style={styles.textInput}
             value={contactInfo.phoneNumber}
-            onChangeText={(text) => setContactInfo(prev => ({ ...prev, phoneNumber: text }))}
+            onChangeText={(text) => {
+              setContactInfo(prev => ({ ...prev, phoneNumber: text }));
+              // Real-time validation
+              const error = validatePhone(text);
+              setContactErrors(prev => ({ ...prev, phone: error }));
+            }}
             keyboardType="phone-pad"
+            placeholder="e.g., +1234567890"
           />
           <MaterialIcons name="edit" size={16} color={COLORS.TEXT_SECONDARY} />
         </View>
+        {contactErrors.phone ? (
+          <Text style={styles.errorText}>{contactErrors.phone}</Text>
+        ) : null}
       </View>
     </View>
   );
@@ -427,6 +988,10 @@ const SettingsScreen = ({ navigation, userType = 'designer' }) => {
             style={styles.textInput}
             value={professionalInfo.portfolioLink}
             onChangeText={(text) => setProfessionalInfo(prev => ({ ...prev, portfolioLink: text }))}
+            placeholder="https://yourportfolio.com"
+            keyboardType="url"
+            autoCapitalize="none"
+            autoCorrect={false}
           />
           <MaterialIcons name="edit" size={16} color={COLORS.TEXT_SECONDARY} />
         </View>
@@ -439,6 +1004,10 @@ const SettingsScreen = ({ navigation, userType = 'designer' }) => {
             style={styles.textInput}
             value={professionalInfo.socialMediaLink}
             onChangeText={(text) => setProfessionalInfo(prev => ({ ...prev, socialMediaLink: text }))}
+            placeholder="https://instagram.com/yourusername"
+            keyboardType="url"
+            autoCapitalize="none"
+            autoCorrect={false}
           />
           <MaterialIcons name="edit" size={16} color={COLORS.TEXT_SECONDARY} />
         </View>
@@ -448,16 +1017,32 @@ const SettingsScreen = ({ navigation, userType = 'designer' }) => {
 
   const renderActionButtons = () => (
     <View style={styles.actionButtons}>
-      <TouchableOpacity style={styles.saveButton} onPress={handleSaveChanges}>
+      <TouchableOpacity 
+        style={[styles.saveButton, isSaving && styles.disabledButton]} 
+        onPress={handleSaveChanges}
+        disabled={isSaving}
+      >
+        {isSaving ? (
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator size="small" color={COLORS.WHITE} />
+            <Text style={styles.saveButtonText}>SAVING...</Text>
+          </View>
+        ) : (
         <Text style={styles.saveButtonText}>SAVE CHANGES</Text>
+        )}
       </TouchableOpacity>
-      <TouchableOpacity style={styles.cancelButton} onPress={handleCancel}>
+      <TouchableOpacity 
+        style={[styles.cancelButton, isSaving && styles.disabledButton]} 
+        onPress={handleCancel}
+        disabled={isSaving}
+      >
         <Text style={styles.cancelButtonText}>CANCEL</Text>
       </TouchableOpacity>
     </View>
   );
 
   const renderContent = () => {
+    
     switch (activeTab) {
       case 'personal':
         return renderPersonalInfo();
@@ -466,11 +1051,28 @@ const SettingsScreen = ({ navigation, userType = 'designer' }) => {
       case 'contact':
         return renderContactInfo();
       case 'professional':
+        // If fashion designer somehow gets to professional tab, redirect to personal
+        if (isFashionDesigner) {
+          setActiveTab('personal');
+          return renderPersonalInfo();
+        }
         return renderProfessionalInfo();
       default:
         return renderPersonalInfo();
     }
   };
+
+  // Show loading screen while fetching profile data
+  if (isLoading) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.loadingScreen}>
+          <ActivityIndicator size="large" color={COLORS.BLACK} />
+          <Text style={styles.loadingText}>Loading profile...</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.container}>
@@ -487,6 +1089,23 @@ const SettingsScreen = ({ navigation, userType = 'designer' }) => {
       
       {/* Action Buttons */}
       {renderActionButtons()}
+      
+      {/* Custom Alert Components */}
+      <SuccessAlert
+        visible={showSuccessAlert}
+        title={alertTitle}
+        message={alertMessage}
+        onClose={hideAlerts}
+        autoClose={true}
+        autoCloseDelay={3000}
+      />
+      
+      <ErrorAlert
+        visible={showErrorAlert}
+        title={alertTitle}
+        message={alertMessage}
+        onClose={hideAlerts}
+      />
     </SafeAreaView>
   );
 };
@@ -626,6 +1245,13 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: COLORS.TEXT_PRIMARY,
   },
+  datePickerStyle: {
+    backgroundColor: COLORS.WHITE,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: COLORS.BORDER_LIGHT,
+    marginBottom: 0,
+  },
   actionButtons: {
     position: 'absolute',
     bottom: 0,
@@ -661,6 +1287,35 @@ const styles = StyleSheet.create({
     color: COLORS.BLACK,
     fontSize: 16,
     fontWeight: 'bold',
+  },
+  loadingScreen: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: COLORS.BACKGROUND_PRIMARY,
+  },
+  loadingText: {
+    marginTop: 16,
+    fontSize: 16,
+    color: COLORS.TEXT_SECONDARY,
+  },
+  loadingContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  disabledButton: {
+    opacity: 0.6,
+  },
+  inputContainerError: {
+    borderColor: COLORS.ERROR,
+    borderWidth: 2,
+  },
+  errorText: {
+    color: COLORS.ERROR,
+    fontSize: 12,
+    marginTop: 5,
+    marginLeft: 5,
   },
 });
 

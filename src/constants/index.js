@@ -85,6 +85,16 @@ export const API_ENDPOINTS = {
     ADD_DESIGN: '/designer/designs',
     EARNINGS: '/designer/earnings',
     WITHDRAW: '/designer/withdraw',
+    MY_SOLD: '/transaction/my-sold',
+    MY_TRANSACTIONS: '/transaction/my-transactions',
+  },
+  FASHION_DESIGNER: {
+    DESIGNS: '/fashion-designer/designs',
+    ADD_DESIGN: '/fashion-designer/designs',
+    EARNINGS: '/fashion-designer/earnings',
+    WITHDRAW: '/fashion-designer/withdraw',
+    MY_SOLD: '/transaction/my-sold',
+    MY_TRANSACTIONS: '/transaction/my-transactions',
   },
   DESIGN: {
     ADD: '/design/add',
@@ -96,6 +106,13 @@ export const API_ENDPOINTS = {
     APPROVED: '/design/designs-approved',
     PENDING: '/design/designs-pending',
     REJECTED: '/design/designs-rejected',
+  },
+  USER: {
+    MY_PROFILE: '/user/my-profile',
+    UPDATE_PERSONAL_INFO: '/auth/personal-info',
+    UPDATE_AUTH_INFO: '/auth/auth-info',
+    UPDATE_CONTACT_INFO: '/auth/contact-info',
+    UPDATE_PROFESSIONAL_INFO: '/auth/professional-info',
   },
 };
 

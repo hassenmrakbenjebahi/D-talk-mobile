@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -6,18 +6,33 @@ import {
   StyleSheet,
   SafeAreaView,
   ScrollView,
+  ActivityIndicator,
+  Alert,
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { COLORS } from '../../constants';
 import { FilterPeriodModal } from '../../components';
+import { earningService } from '../../services';
 
 const EarningScreen = ({ navigation, userType = 'designer' }) => {
-  const [currentEarnings, setCurrentEarnings] = useState(120000);
+  // State for earnings data
+  const [currentEarnings, setCurrentEarnings] = useState(0);
   const [paymentThreshold] = useState(100000); // 100,000 TND
+  const [earningsMessage, setEarningsMessage] = useState('');
+  const [loadingEarnings, setLoadingEarnings] = useState(true);
+  
+  // State for transactions
+  const [transactions, setTransactions] = useState([]);
+  const [loadingTransactions, setLoadingTransactions] = useState(false);
+  const [currentPage, setCurrentPage] = useState(0);
+  const [hasMoreTransactions, setHasMoreTransactions] = useState(true);
+  
+  // State for date filtering
   const [showDateFilter, setShowDateFilter] = useState(false);
   const [firstDate, setFirstDate] = useState('01/01/2024');
   const [lastDate, setLastDate] = useState('31/12/2024');
   const [filteredTransactions, setFilteredTransactions] = useState([]);
+  const [isFiltered, setIsFiltered] = useState(false);
 
   // Configuration based on user type
   const config = {
@@ -36,6 +51,68 @@ const EarningScreen = ({ navigation, userType = 'designer' }) => {
   };
 
   const currentConfig = config[userType];
+
+  // Load earnings data on component mount
+  useEffect(() => {
+    loadEarningsData();
+    loadTransactions();
+  }, []);
+
+  // Load earnings data from API
+  const loadEarningsData = async () => {
+    try {
+      setLoadingEarnings(true);
+      const response = await earningService.getSold(userType);
+      
+      if (response && response.data !== undefined) {
+        setCurrentEarnings(response.data);
+        setEarningsMessage(response.message || '');
+      }
+    } catch (error) {
+      console.error('Error loading earnings:', error);
+      Alert.alert('Error', 'Failed to load earnings data. Please try again.');
+    } finally {
+      setLoadingEarnings(false);
+    }
+  };
+
+  // Load transactions from API
+  const loadTransactions = async (page = 0, reset = false) => {
+    try {
+      setLoadingTransactions(true);
+      const response = await earningService.getTransactions({ page, userType });
+      
+      if (response && response.data) {
+        // Handle Page<BankTransaction> structure
+        const pageData = response.data;
+        const newTransactions = pageData.content || pageData;
+        
+        if (reset) {
+          setTransactions(newTransactions);
+        } else {
+          setTransactions(prev => [...prev, ...newTransactions]);
+        }
+        
+        // Check if there are more pages using Page structure
+        const totalPages = pageData.totalPages || 0;
+        const isLastPage = pageData.last || false;
+        setHasMoreTransactions(!isLastPage && page < totalPages - 1);
+        setCurrentPage(page);
+      }
+    } catch (error) {
+      console.error('Error loading transactions:', error);
+      Alert.alert('Error', 'Failed to load transactions. Please try again.');
+    } finally {
+      setLoadingTransactions(false);
+    }
+  };
+
+  // Load more transactions (pagination)
+  const loadMoreTransactions = () => {
+    if (!loadingTransactions && hasMoreTransactions) {
+      loadTransactions(currentPage + 1, false);
+    }
+  };
 
   // Calculate progress percentage
   const progressPercentage = Math.min((currentEarnings / paymentThreshold) * 100, 100);
@@ -65,18 +142,50 @@ const EarningScreen = ({ navigation, userType = 'designer' }) => {
     console.log('Add payment method');
   };
 
-  const handleFilterByDateRange = () => {
-    // Filter transactions between firstDate and lastDate
-    console.log('Filtering transactions between:', firstDate, 'and', lastDate);
+  const handleFilterByDateRange = async () => {
+    try {
+      setLoadingTransactions(true);
+      console.log('Filtering transactions between:', firstDate, 'and', lastDate);
 
-    // Mock filtered transactions - in real app, this would fetch from API
-    const mockFilteredData = [
-      { id: 'TXN001', date: '2024-01-15', amount: '500 TND', method: 'Bank Transfer', status: 'Completed' },
-      { id: 'TXN002', date: '2024-01-20', amount: '300 TND', method: 'PayPal', status: 'Pending' },
-    ];
+      // Convert date format from DD/MM/YYYY to YYYY-MM-DD for API
+      const formatDateForAPI = (dateStr) => {
+        const [day, month, year] = dateStr.split('/');
+        return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+      };
 
-    setFilteredTransactions(mockFilteredData);
-    setShowDateFilter(false);
+      const startDate = formatDateForAPI(firstDate);
+      const endDate = formatDateForAPI(lastDate);
+
+      const response = await earningService.getTransactions({
+        page: 0,
+        startDate,
+        endDate,
+        userType
+      });
+
+      if (response && response.data) {
+        // Handle Page<BankTransaction> structure for filtered data
+        const pageData = response.data;
+        const filteredData = pageData.content || pageData;
+        setFilteredTransactions(filteredData);
+        setIsFiltered(true);
+      }
+    } catch (error) {
+      console.error('Error filtering transactions:', error);
+      Alert.alert('Error', 'Failed to filter transactions. Please try again.');
+    } finally {
+      setLoadingTransactions(false);
+      setShowDateFilter(false);
+    }
+  };
+
+  // Clear date filter and reload all transactions
+  const clearDateFilter = () => {
+    setIsFiltered(false);
+    setFilteredTransactions([]);
+    setCurrentPage(0);
+    setHasMoreTransactions(true);
+    loadTransactions(0, true);
   };
 
   return (
@@ -124,9 +233,16 @@ const EarningScreen = ({ navigation, userType = 'designer' }) => {
             </View>
           </View>
 
-          <Text style={styles.earningsAmount}>
-            {currentEarnings.toLocaleString()} TND
-          </Text>
+          {loadingEarnings ? (
+            <View style={styles.loadingContainer}>
+              <ActivityIndicator size="large" color={COLORS.PRIMARY} />
+              <Text style={styles.loadingText}>Loading earnings...</Text>
+            </View>
+          ) : (
+            <Text style={styles.earningsAmount}>
+              {currentEarnings.toLocaleString()} TND
+            </Text>
+          )}
 
           {/* Progress Bar */}
           <View style={styles.progressContainer}>
@@ -204,65 +320,164 @@ const EarningScreen = ({ navigation, userType = 'designer' }) => {
             onLastDateChange={setLastDate}
           />
 
-          {/* Transaction Categories */}
-          <View style={styles.transactionCategories}>
-            <View style={styles.transactionCategory}>
-              <Text style={styles.categoryLabel}>Transaction ID</Text>
-              <Text style={styles.categoryValue}>-</Text>
-            </View>
 
-            <View style={styles.transactionCategory}>
-              <Text style={styles.categoryLabel}>Date</Text>
-              <Text style={styles.categoryValue}>-</Text>
+          {/* Loading indicator for transactions */}
+          {loadingTransactions && (
+            <View style={styles.loadingContainer}>
+              <ActivityIndicator size="small" color={COLORS.PRIMARY} />
+              <Text style={styles.loadingText}>Loading transactions...</Text>
             </View>
+          )}
 
-            <View style={styles.transactionCategory}>
-              <Text style={styles.categoryLabel}>Amount</Text>
-              <Text style={styles.categoryValue}>-</Text>
-            </View>
+          {/* Clear filter button when filtered */}
+          {isFiltered && (
+            <TouchableOpacity style={styles.clearFilterButton} onPress={clearDateFilter}>
+              <Text style={styles.clearFilterText}>Clear Filter</Text>
+            </TouchableOpacity>
+          )}
 
-            <View style={styles.transactionCategory}>
-              <Text style={styles.categoryLabel}>Payment Method</Text>
-              <Text style={styles.categoryValue}>-</Text>
-            </View>
-
-            <View style={styles.transactionCategory}>
-              <Text style={styles.categoryLabel}>Payment Status</Text>
-              <Text style={styles.categoryValue}>-</Text>
-            </View>
-          </View>
-
-          {/* Filtered Transactions */}
-          {filteredTransactions.length > 0 && (
-            <View style={styles.filteredTransactions}>
-              <Text style={styles.filteredTitle}>
-                Transactions from {firstDate} to {lastDate}:
-              </Text>
-              {filteredTransactions.map((transaction) => (
-                <View key={transaction.id} style={styles.transactionItem}>
-                  <View style={styles.transactionRow}>
-                    <Text style={styles.transactionLabel}>ID:</Text>
-                    <Text style={styles.transactionValue}>{transaction.id}</Text>
-                  </View>
-                  <View style={styles.transactionRow}>
-                    <Text style={styles.transactionLabel}>Date:</Text>
-                    <Text style={styles.transactionValue}>{transaction.date}</Text>
-                  </View>
-                  <View style={styles.transactionRow}>
-                    <Text style={styles.transactionLabel}>Amount:</Text>
-                    <Text style={styles.transactionValue}>{transaction.amount}</Text>
-                  </View>
-                  <View style={styles.transactionRow}>
-                    <Text style={styles.transactionLabel}>Method:</Text>
-                    <Text style={styles.transactionValue}>{transaction.method}</Text>
-                  </View>
-                  <View style={styles.transactionRow}>
-                    <Text style={styles.transactionLabel}>Status:</Text>
-                    <Text style={styles.transactionValue}>{transaction.status}</Text>
-                  </View>
+          {/* Transactions List */}
+          {!loadingTransactions && (
+            <>
+              {/* Filtered Transactions */}
+              {isFiltered && filteredTransactions.length > 0 && (
+                <View style={styles.filteredTransactions}>
+                  <Text style={styles.filteredTitle}>
+                    Transactions from {firstDate} to {lastDate}:
+                  </Text>
+                  {filteredTransactions.map((transaction, index) => (
+                    <View key={transaction.idTransaction || index} style={styles.transactionItem}>
+                      <View style={styles.transactionRow}>
+                        <Text style={styles.transactionLabel}>Transaction ID:</Text>
+                        <Text style={styles.transactionValue}>{transaction.idTransaction || 'N/A'}</Text>
+                      </View>
+                      <View style={styles.transactionRow}>
+                        <Text style={styles.transactionLabel}>Date:</Text>
+                        <Text style={styles.transactionValue}>
+                          {transaction.date ? 
+                            new Date(transaction.date).toLocaleDateString() : 
+                            'N/A'
+                          }
+                        </Text>
+                      </View>
+                      <View style={styles.transactionRow}>
+                        <Text style={styles.transactionLabel}>Amount:</Text>
+                        <Text style={styles.transactionValue}>
+                          {transaction.montant ? `${transaction.montant} TND` : 'N/A'}
+                        </Text>
+                      </View>
+                      <View style={styles.transactionRow}>
+                        <Text style={styles.transactionLabel}>Status:</Text>
+                        <Text style={[
+                          styles.transactionValue,
+                          (transaction.status === 'COMPLETED' || transaction.status === 'COMPLETE') && styles.statusCompleted,
+                          (transaction.status === 'EN_ATTENTE' || transaction.status === 'PENDING') && styles.statusPending,
+                          (transaction.status === 'FAILED' || transaction.status === 'ECHEC') && styles.statusFailed,
+                        ]}>
+                          {transaction.status || 'N/A'}
+                        </Text>
+                      </View>
+                      {transaction.issue && (
+                        <View style={styles.transactionRow}>
+                          <Text style={styles.transactionLabel}>Issue:</Text>
+                          <Text style={styles.transactionValue}>{transaction.issue}</Text>
+                        </View>
+                      )}
+                      {transaction.bankAccount && (
+                        <View style={styles.transactionRow}>
+                          <Text style={styles.transactionLabel}>Bank:</Text>
+                          <Text style={styles.transactionValue}>
+                            {transaction.bankAccount.bankName || 'N/A'}
+                          </Text>
+                        </View>
+                      )}
+                    </View>
+                  ))}
                 </View>
-              ))}
-            </View>
+              )}
+
+              {/* All Transactions */}
+              {!isFiltered && transactions.length > 0 && (
+                <View style={styles.filteredTransactions}>
+                  <Text style={styles.filteredTitle}>Recent Transactions:</Text>
+                  {transactions.map((transaction, index) => (
+                    <View key={transaction.idTransaction || index} style={styles.transactionItem}>
+                      <View style={styles.transactionRow}>
+                        <Text style={styles.transactionLabel}>Transaction ID:</Text>
+                        <Text style={styles.transactionValue}>{transaction.idTransaction || 'N/A'}</Text>
+                      </View>
+                      <View style={styles.transactionRow}>
+                        <Text style={styles.transactionLabel}>Date:</Text>
+                        <Text style={styles.transactionValue}>
+                          {transaction.date ? 
+                            new Date(transaction.date).toLocaleDateString() : 
+                            'N/A'
+                          }
+                        </Text>
+                      </View>
+                      <View style={styles.transactionRow}>
+                        <Text style={styles.transactionLabel}>Amount:</Text>
+                        <Text style={styles.transactionValue}>
+                          {transaction.montant ? `${transaction.montant} TND` : 'N/A'}
+                        </Text>
+                      </View>
+                      <View style={styles.transactionRow}>
+                        <Text style={styles.transactionLabel}>Status:</Text>
+                        <Text style={[
+                          styles.transactionValue,
+                          (transaction.status === 'COMPLETED' || transaction.status === 'COMPLETE') && styles.statusCompleted,
+                          (transaction.status === 'EN_ATTENTE' || transaction.status === 'PENDING') && styles.statusPending,
+                          (transaction.status === 'FAILED' || transaction.status === 'ECHEC') && styles.statusFailed,
+                        ]}>
+                          {transaction.status || 'N/A'}
+                        </Text>
+                      </View>
+                      {transaction.issue && (
+                        <View style={styles.transactionRow}>
+                          <Text style={styles.transactionLabel}>Issue:</Text>
+                          <Text style={styles.transactionValue}>{transaction.issue}</Text>
+                        </View>
+                      )}
+                      {transaction.bankAccount && (
+                        <View style={styles.transactionRow}>
+                          <Text style={styles.transactionLabel}>Bank:</Text>
+                          <Text style={styles.transactionValue}>
+                            {transaction.bankAccount.bankName || 'N/A'}
+                          </Text>
+                        </View>
+                      )}
+                    </View>
+                  ))}
+                  
+                  {/* Load More Button */}
+                  {hasMoreTransactions && (
+                    <TouchableOpacity 
+                      style={styles.loadMoreButton} 
+                      onPress={loadMoreTransactions}
+                      disabled={loadingTransactions}
+                    >
+                      <Text style={styles.loadMoreText}>
+                        {loadingTransactions ? 'Loading...' : 'Load More'}
+                      </Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
+              )}
+
+              {/* No transactions message */}
+              {!loadingTransactions && transactions.length === 0 && !isFiltered && (
+                <View style={styles.noDataContainer}>
+                  <Text style={styles.noDataText}>No transactions found</Text>
+                </View>
+              )}
+
+              {/* No filtered transactions message */}
+              {!loadingTransactions && isFiltered && filteredTransactions.length === 0 && (
+                <View style={styles.noDataContainer}>
+                  <Text style={styles.noDataText}>No transactions found for the selected date range</Text>
+                </View>
+              )}
+            </>
           )}
         </View>
       </ScrollView>
@@ -550,6 +765,62 @@ const styles = StyleSheet.create({
   transactionValue: {
     fontSize: 14,
     color: COLORS.TEXT_SECONDARY,
+  },
+  loadingContainer: {
+    alignItems: 'center',
+    paddingVertical: 20,
+  },
+  loadingText: {
+    fontSize: 14,
+    color: COLORS.TEXT_SECONDARY,
+    marginTop: 10,
+  },
+  clearFilterButton: {
+    backgroundColor: COLORS.ERROR,
+    paddingHorizontal: 15,
+    paddingVertical: 8,
+    borderRadius: 6,
+    alignSelf: 'flex-end',
+    marginBottom: 10,
+  },
+  clearFilterText: {
+    color: COLORS.WHITE,
+    fontSize: 12,
+    fontWeight: '500',
+  },
+  loadMoreButton: {
+    backgroundColor: COLORS.PRIMARY,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderRadius: 8,
+    alignItems: 'center',
+    marginTop: 15,
+  },
+  loadMoreText: {
+    color: COLORS.WHITE,
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  noDataContainer: {
+    alignItems: 'center',
+    paddingVertical: 30,
+  },
+  noDataText: {
+    fontSize: 14,
+    color: COLORS.TEXT_SECONDARY,
+    textAlign: 'center',
+  },
+  statusCompleted: {
+    color: COLORS.SUCCESS,
+    fontWeight: '500',
+  },
+  statusPending: {
+    color: COLORS.WARNING,
+    fontWeight: '500',
+  },
+  statusFailed: {
+    color: COLORS.ERROR,
+    fontWeight: '500',
   },
 });
 

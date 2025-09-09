@@ -10,14 +10,14 @@ import {
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import SideMenu from '../../components/SideMenu';
+import { useLogout } from '../../hooks';
 
 const DashboardDesignerScreen = ({ navigation }) => {
   const [isMenuVisible, setIsMenuVisible] = useState(false);
   const [activeScreen] = useState('dashboard');
 
-  const handleBackToLogin = () => {
-    navigation.navigate('Login');
-  };
+  // Use logout hook
+  const { confirmLogout } = useLogout();
 
   const toggleMenu = () => {
     setIsMenuVisible(!isMenuVisible);
@@ -35,7 +35,7 @@ const DashboardDesignerScreen = ({ navigation }) => {
           <MaterialIcons name="menu" size={24} color="#333" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Dashboard</Text>
-        <TouchableOpacity style={styles.logoutButton} onPress={handleBackToLogin}>
+        <TouchableOpacity style={styles.logoutButton} onPress={confirmLogout}>
           <MaterialIcons name="logout" size={24} color="#333" />
         </TouchableOpacity>
       </View>
@@ -47,9 +47,9 @@ const DashboardDesignerScreen = ({ navigation }) => {
         
         <TouchableOpacity 
           style={styles.backButton} 
-          onPress={handleBackToLogin}
+          onPress={confirmLogout}
         >
-          <Text style={styles.backButtonText}>Back to Login</Text>
+          <Text style={styles.backButtonText}>Logout</Text>
         </TouchableOpacity>
       </View>
 

@@ -14,7 +14,16 @@ import {
 import { COLORS } from '../../constants';
 import { authService } from '../../services';
 import { ErrorAlert } from '../../components';
-import { validateEmail, validatePassword, handleApiError, getErrorMessage, formatErrorForLogging, getErrorSeverity, handleLoginResponse, storeAuthToken, getDashboardByRole } from '../../utils';
+import { 
+  handleLoginResponse, 
+  storeAuthToken, 
+  getDashboardByRole,
+  formatErrorForLogging,
+  getErrorMessage,
+  getErrorSeverity,
+  validateEmail
+} from '../../utils';
+import { useUser } from '../../context';
 
 const LoginScreen = ({ navigation }) => {
   const [email, setEmail] = useState('');
@@ -30,8 +39,8 @@ const LoginScreen = ({ navigation }) => {
     title: 'Error'
   });
   
-  // Store user role for navigation
-  const [userRole, setUserRole] = useState(null);
+  // Use User Context
+  const { login } = useUser();
 
   const validateForm = () => {
     if (!email.trim()) {
@@ -77,8 +86,12 @@ const LoginScreen = ({ navigation }) => {
       // Store the authentication token
       await storeAuthToken(token);
 
-      // Store user role for navigation
-      setUserRole(role);
+      // Store user data in context
+      await login({ 
+        role, 
+        email: email.trim().toLowerCase(),
+        token 
+      });
 
 
 

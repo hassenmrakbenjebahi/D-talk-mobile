@@ -3,10 +3,14 @@ import { View, Text, TouchableOpacity, StyleSheet, SafeAreaView, Modal } from 'r
 import { MaterialIcons } from '@expo/vector-icons';
 import FashionDesignerSideMenu from '../../components/FashionDesignerSideMenu';
 import { COLORS } from '../../constants';
+import { useLogout } from '../../hooks';
 
 const FashionDesignerDashboardScreen = ({ navigation }) => {
   const [isMenuVisible, setIsMenuVisible] = useState(false);
   const [activeScreen] = useState('dashboard');
+
+  // Use logout hook
+  const { confirmLogout } = useLogout();
 
   const toggleMenu = () => {
     setIsMenuVisible(!isMenuVisible);
@@ -20,7 +24,9 @@ const FashionDesignerDashboardScreen = ({ navigation }) => {
           <MaterialIcons name="menu" size={24} color="#333" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Fashion Designer Dashboard</Text>
-        <View style={styles.headerRight} />
+        <TouchableOpacity style={styles.logoutButton} onPress={confirmLogout}>
+          <MaterialIcons name="logout" size={24} color="#333" />
+        </TouchableOpacity>
       </View>
 
       {/* Main Content */}
@@ -70,6 +76,9 @@ const styles = StyleSheet.create({
   },
   headerRight: {
     width: 34,
+  },
+  logoutButton: {
+    padding: 5,
   },
   content: {
     flex: 1,
