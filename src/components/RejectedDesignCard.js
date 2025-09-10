@@ -11,7 +11,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { COLORS } from '../constants';
 import { imageService } from '../services/imageService';
 
-const RejectedDesignCard = ({ design, onDelete }) => {
+const RejectedDesignCard = ({ design, onDelete, isDeleting = false }) => {
   // Handle API data structure
   const designName = design.name || design.title || 'Untitled Design';
   const rejectionReason = design.rejection_reason || design.rejectionReason || design.issue || 'Design violates community guidelines.';
@@ -68,8 +68,16 @@ const RejectedDesignCard = ({ design, onDelete }) => {
             }}
           />
         )}
-        <TouchableOpacity style={styles.deleteButton} onPress={() => onDelete(designId)}>
-          <MaterialIcons name="delete" size={16} color="#999" />
+        <TouchableOpacity 
+          style={[styles.deleteButton, isDeleting && styles.deleteButtonDisabled]} 
+          onPress={() => onDelete(designId)}
+          disabled={isDeleting}
+        >
+          {isDeleting ? (
+            <ActivityIndicator size="small" color="#999" />
+          ) : (
+            <MaterialIcons name="delete" size={16} color="#999" />
+          )}
         </TouchableOpacity>
       </View>
 
@@ -141,6 +149,9 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 255, 255, 0.8)',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  deleteButtonDisabled: {
+    backgroundColor: 'rgba(255, 255, 255, 0.5)',
   },
   content: {
     padding: 16,

@@ -20,3 +20,4 @@ export { default as PaymentIssueCard } from './PaymentIssueCard';
 export { default as RejectedDesignCard } from './RejectedDesignCard';
 export { default as NotificationItem } from './NotificationItem';
 export { default as NotificationIcon } from './NotificationIcon';
+export { default as EditDesignModal } from './EditDesignModal';

@@ -265,6 +265,70 @@ class DesignService extends BaseApiService {
   }
 
   /**
+   * Modify an existing design (simplified update without files)
+   * @param {string} designId - The design ID
+   * @param {Object} designData - The updated design data
+   * @param {string} designData.name - Design name (required, max 50 chars)
+   * @param {string} designData.description - Design description (optional, max 50 chars)
+   * @param {number} designData.price - Design price (optional)
+   * @param {Array<string>} designData.tagNames - Array of tag names (optional)
+   * @param {Array<string>} designData.fieldTitles - Array of field titles (optional)
+   * @returns {Promise<Object>} The updated design object
+   */
+  async modifyDesign(designId, designData) {
+    try {
+      console.log('🚀 Modifying design with ID:', designId, 'and data:', designData);
+
+      // Create FormData for multipart/form-data request
+      const formData = new FormData();
+
+      // Add required fields
+      if (designData.name) {
+        formData.append('name', designData.name);
+      }
+      if (designData.description) {
+        formData.append('description', designData.description);
+      }
+      if (designData.price !== undefined && designData.price !== null) {
+        formData.append('price', designData.price.toString());
+      }
+
+      // Add tags as individual items (optional)
+      if (designData.tagNames && designData.tagNames.length > 0) {
+        designData.tagNames.forEach((tag, index) => {
+          formData.append(`tagNames[${index}]`, tag);
+        });
+      }
+
+      // Add field titles as individual items (optional)
+      if (designData.fieldTitles && designData.fieldTitles.length > 0) {
+        designData.fieldTitles.forEach((field, index) => {
+          formData.append(`fieldTitles[${index}]`, field);
+        });
+      }
+
+      // Use BaseApiService put method
+      const response = await this.put(`${API_ENDPOINTS.DESIGN.MODIFY}/${designId}`, formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+
+      console.log('✅ Design modified successfully:', response);
+      
+      // Handle ResponseHandler format: { data, httpStatus, message }
+      if (response && response.data) {
+        return response.data; // Return the actual data object
+      }
+      
+      return response;
+    } catch (error) {
+      console.log('❌ Modify Design Error:', error);
+      throw error;
+    }
+  }
+
+  /**
    * Update an existing design
    * @param {string} designId - The design ID
    * @param {Object} designData - The updated design data
@@ -445,13 +509,10 @@ class DesignService extends BaseApiService {
    */
   async getRejectedDesigns(page = 0) {
     try {
-      console.log('🔍 Calling rejected designs endpoint:', `${API_ENDPOINTS.DESIGN.REJECTED}?page=${page}`);
-      console.log('🔍 Full URL:', `${API_CONFIG.BASE_URL}${API_ENDPOINTS.DESIGN.REJECTED}?page=${page}`);
-      
+     
       // Use BaseApiService get method
       const response = await this.get(`${API_ENDPOINTS.DESIGN.REJECTED}?page=${page}`);
       
-      console.log('✅ Rejected designs retrieved successfully:', response);
       
       // Handle ResponseHandler format: { data, httpStatus, message }
       if (response && response.data) {
@@ -460,9 +521,7 @@ class DesignService extends BaseApiService {
       
       return response;
     } catch (error) {
-      console.log('❌ Get Rejected Designs Error:', error);
-      console.log('❌ Error response:', error.response?.data);
-      console.log('❌ Error status:', error.response?.status);
+      
       throw error;
     }
   }
@@ -487,6 +546,49 @@ class DesignService extends BaseApiService {
       return response;
     } catch (error) {
       console.log('❌ Delete Design Error:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Get designs overview with sales data
+   * @param {number} page - The page number (0-based)
+   * @param {number} size - The page size (default: 10)
+   * @param {string} startDate - Start date filter (optional, format: YYYY-MM-DD)
+   * @param {string} endDate - End date filter (optional, format: YYYY-MM-DD)
+   * @returns {Promise<Object>} The paginated overview response
+   */
+  async getDesignsOverview(page = 0, size = 10, startDate = null, endDate = null) {
+    try {
+      console.log('🔍 Getting designs overview:', { page, size, startDate, endDate });
+      
+      // Build query parameters
+      const params = new URLSearchParams({
+        page: page.toString(),
+        size: size.toString(),
+      });
+      
+      if (startDate) {
+        params.append('startDate', startDate);
+      }
+      
+      if (endDate) {
+        params.append('endDate', endDate);
+      }
+      
+      // Use BaseApiService get method
+      const response = await this.get(`${API_ENDPOINTS.DESIGN.OVERVIEW}?${params.toString()}`);
+      
+      console.log('✅ Designs overview retrieved successfully:', response);
+      
+      // Handle ResponseHandler format: { data, httpStatus, message }
+      if (response && response.data) {
+        return response.data; // Return the actual data object
+      }
+      
+      return response;
+    } catch (error) {
+      console.log('❌ Get Designs Overview Error:', error);
       throw error;
     }
   }

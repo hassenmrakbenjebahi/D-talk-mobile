@@ -14,6 +14,8 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { designService } from '../../services/designService';
 import { imageService } from '../../services/imageService';
 import { handleApiError } from '../../utils';
+import EditDesignModal from '../../components/EditDesignModal';
+import { SuccessAlert, ErrorAlert } from '../../components';
 
 const { width } = Dimensions.get('window');
 
@@ -27,6 +29,15 @@ const DetailDesignScreen = ({ navigation, route }) => {
   const [error, setError] = useState(null);
   const [imageUrl, setImageUrl] = useState(null);
   const [imageLoading, setImageLoading] = useState(false);
+  
+  // State for edit modal
+  const [editModalVisible, setEditModalVisible] = useState(false);
+  
+  // State for alerts
+  const [showSuccessAlert, setShowSuccessAlert] = useState(false);
+  const [successMessage, setSuccessMessage] = useState('');
+  const [showErrorAlert, setShowErrorAlert] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
 
   // Fetch design details from API
   useEffect(() => {
@@ -74,6 +85,57 @@ const DetailDesignScreen = ({ navigation, route }) => {
       console.error('Error loading image URL:', error);
     } finally {
       setImageLoading(false);
+    }
+  };
+
+  // Handle edit modal
+  const handleEditPress = () => {
+    setEditModalVisible(true);
+  };
+
+  const handleEditSuccess = (updatedDesign) => {
+    // Update the local design state with the updated data
+    setDesign(updatedDesign);
+    console.log('✅ Design updated locally:', updatedDesign);
+  };
+
+  const handleEditClose = () => {
+    setEditModalVisible(false);
+  };
+
+  // Handle design deletion
+  const handleDeletePress = () => {
+    Alert.alert(
+      'Delete Design',
+      `Are you sure you want to delete "${design.name}"? This action cannot be undone.`,
+      [
+        {
+          text: 'Cancel',
+          style: 'cancel',
+        },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: handleDeleteDesign,
+        },
+      ]
+    );
+  };
+
+  const handleDeleteDesign = async () => {
+    try {
+      console.log('🗑️ Deleting design with ID:', designId);
+      await designService.deleteDesign(designId);
+      
+      console.log('✅ Design deleted successfully');
+      
+      setSuccessMessage('Design deleted successfully!');
+      setShowSuccessAlert(true);
+    } catch (error) {
+      console.error('❌ Error deleting design:', error);
+      const errorMessage = handleApiError(error);
+      setErrorMessage(errorMessage);
+      setShowErrorAlert(true);
     }
   };
 
@@ -177,9 +239,14 @@ const DetailDesignScreen = ({ navigation, route }) => {
           <MaterialIcons name="arrow-back" size={24} color="#333" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Design Details</Text>
-        <TouchableOpacity style={styles.editButton}>
-          <MaterialIcons name="edit" size={24} color="#8B4513" />
-        </TouchableOpacity>
+        <View style={styles.headerActions}>
+          <TouchableOpacity style={styles.editButton} onPress={handleEditPress}>
+            <MaterialIcons name="edit" size={24} color="#8B4513" />
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.deleteButton} onPress={handleDeletePress}>
+            <MaterialIcons name="delete" size={24} color="#F44336" />
+          </TouchableOpacity>
+        </View>
       </View>
 
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
@@ -282,6 +349,33 @@ const DetailDesignScreen = ({ navigation, route }) => {
 
         </View>
       </ScrollView>
+
+      {/* Edit Design Modal */}
+      <EditDesignModal
+        visible={editModalVisible}
+        onClose={handleEditClose}
+        design={design}
+        onSuccess={handleEditSuccess}
+      />
+
+      {/* Success Alert */}
+      <SuccessAlert
+        visible={showSuccessAlert}
+        message={successMessage}
+        onClose={() => {
+          setShowSuccessAlert(false);
+          navigation.goBack();
+        }}
+        autoClose={true}
+        autoCloseDelay={2000}
+      />
+
+      {/* Error Alert */}
+      <ErrorAlert
+        visible={showErrorAlert}
+        message={errorMessage}
+        onClose={() => setShowErrorAlert(false)}
+      />
     </View>
   );
 };
@@ -310,7 +404,15 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#333',
   },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
   editButton: {
+    padding: 8,
+    marginRight: 8,
+  },
+  deleteButton: {
     padding: 8,
   },
   placeholder: {

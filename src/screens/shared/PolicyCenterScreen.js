@@ -15,7 +15,7 @@ import { COLORS } from '../../constants';
 import { PaymentIssueCard, RejectedDesignCard } from '../../components';
 import { designService } from '../../services/designService';
 import { handleApiError } from '../../utils';
-import { ErrorAlert } from '../../components';
+import { ErrorAlert, SuccessAlert } from '../../components';
 
 const PolicyCenterScreen = ({ navigation, userType = 'designer' }) => {
   const [activeTab, setActiveTab] = useState('paymentIssues');
@@ -27,6 +27,9 @@ const PolicyCenterScreen = ({ navigation, userType = 'designer' }) => {
   const [hasMorePages, setHasMorePages] = useState(true);
   const [showErrorAlert, setShowErrorAlert] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [showSuccessAlert, setShowSuccessAlert] = useState(false);
+  const [successMessage, setSuccessMessage] = useState('');
+  const [deletingDesignId, setDeletingDesignId] = useState(null);
 
   // Configuration based on user type
   const config = {
@@ -161,12 +164,36 @@ const PolicyCenterScreen = ({ navigation, userType = 'designer' }) => {
   const handleDeleteDesign = (designId) => {
     Alert.alert(
       'Delete Design',
-      'Are you sure you want to delete this rejected design?',
+      'Are you sure you want to delete this rejected design? This action cannot be undone.',
       [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'Delete', style: 'destructive', onPress: () => console.log('Delete design:', designId) }
+        { text: 'Delete', style: 'destructive', onPress: () => deleteDesign(designId) }
       ]
     );
+  };
+
+  const deleteDesign = async (designId) => {
+    try {
+      setDeletingDesignId(designId);
+      
+      console.log('🗑️ Deleting rejected design with ID:', designId);
+      const response = await designService.deleteDesign(designId);
+      
+      console.log('✅ Rejected design deleted successfully:', response);
+      
+      // Remove the design from the rejected designs list
+      setRejectedDesigns(prev => prev.filter(design => design.idDesign !== designId));
+      
+      setSuccessMessage('Rejected design deleted successfully!');
+      setShowSuccessAlert(true);
+    } catch (error) {
+      console.error('❌ Error deleting rejected design:', error);
+      const errorMessage = handleApiError(error);
+      setErrorMessage(errorMessage);
+      setShowErrorAlert(true);
+    } finally {
+      setDeletingDesignId(null);
+    }
   };
 
   const renderHeader = () => (
@@ -270,6 +297,7 @@ const PolicyCenterScreen = ({ navigation, userType = 'designer' }) => {
               key={item.idDesign}
               design={item}
               onDelete={handleDeleteDesign}
+              isDeleting={deletingDesignId === item.idDesign}
             />
           )}
           keyExtractor={(item) => item.idDesign.toString()}
@@ -321,6 +349,15 @@ const PolicyCenterScreen = ({ navigation, userType = 'designer' }) => {
           message={errorMessage}
           onClose={() => setShowErrorAlert(false)}
         />
+
+        {/* Success Alert */}
+        <SuccessAlert
+          visible={showSuccessAlert}
+          message={successMessage}
+          onClose={() => setShowSuccessAlert(false)}
+          autoClose={true}
+          autoCloseDelay={2000}
+        />
       </SafeAreaView>
     );
   }
@@ -335,6 +372,7 @@ const PolicyCenterScreen = ({ navigation, userType = 'designer' }) => {
             key={item.idDesign}
             design={item}
             onDelete={handleDeleteDesign}
+            isDeleting={deletingDesignId === item.idDesign}
           />
         )}
         keyExtractor={(item) => item.idDesign.toString()}
@@ -384,6 +422,15 @@ const PolicyCenterScreen = ({ navigation, userType = 'designer' }) => {
         visible={showErrorAlert}
         message={errorMessage}
         onClose={() => setShowErrorAlert(false)}
+      />
+
+      {/* Success Alert */}
+      <SuccessAlert
+        visible={showSuccessAlert}
+        message={successMessage}
+        onClose={() => setShowSuccessAlert(false)}
+        autoClose={true}
+        autoCloseDelay={2000}
       />
     </SafeAreaView>
   );
