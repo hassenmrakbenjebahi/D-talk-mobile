@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, SafeAreaView, Modal } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import FashionDesignerSideMenu from '../../components/FashionDesignerSideMenu';
+import NotificationIcon from '../../components/NotificationIcon';
 import { COLORS } from '../../constants';
 import { useLogout } from '../../hooks';
 
@@ -24,9 +25,12 @@ const FashionDesignerDashboardScreen = ({ navigation }) => {
           <MaterialIcons name="menu" size={24} color="#333" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Fashion Designer Dashboard</Text>
-        <TouchableOpacity style={styles.logoutButton} onPress={confirmLogout}>
-          <MaterialIcons name="logout" size={24} color="#333" />
-        </TouchableOpacity>
+        <View style={styles.headerActions}>
+          <NotificationIcon navigation={navigation} userType="fashionDesigner" />
+          <TouchableOpacity style={styles.logoutButton} onPress={confirmLogout}>
+            <MaterialIcons name="logout" size={24} color="#333" />
+          </TouchableOpacity>
+        </View>
       </View>
 
       {/* Main Content */}
@@ -73,6 +77,10 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: 'bold',
     color: '#333',
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   headerRight: {
     width: 34,

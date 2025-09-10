@@ -43,12 +43,6 @@ const SideMenu = ({ navigation, activeScreen, onClose }) => {
       screen: 'PolicyCenter',
     },
     {
-      id: 'notification',
-      title: 'Notification',
-      icon: 'notifications',
-      screen: 'Notification',
-    },
-    {
       id: 'settings',
       title: 'Settings',
       icon: 'settings',

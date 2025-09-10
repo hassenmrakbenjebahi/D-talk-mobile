@@ -52,12 +52,6 @@ const FashionDesignerSideMenu = ({ navigation, activeScreen, onClose }) => {
       screen: 'FashionDesignerPolicyCenter',
     },
     {
-      id: 'notification',
-      title: 'Notification',
-      icon: 'notifications',
-      screen: 'FashionDesignerNotification',
-    },
-    {
       id: 'settings',
       title: 'Settings',
       icon: 'settings',

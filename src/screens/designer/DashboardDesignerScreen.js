@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import SideMenu from '../../components/SideMenu';
+import NotificationIcon from '../../components/NotificationIcon';
 import { useLogout } from '../../hooks';
 
 const DashboardDesignerScreen = ({ navigation }) => {
@@ -35,9 +36,12 @@ const DashboardDesignerScreen = ({ navigation }) => {
           <MaterialIcons name="menu" size={24} color="#333" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Dashboard</Text>
-        <TouchableOpacity style={styles.logoutButton} onPress={confirmLogout}>
-          <MaterialIcons name="logout" size={24} color="#333" />
-        </TouchableOpacity>
+        <View style={styles.headerActions}>
+          <NotificationIcon navigation={navigation} userType="designer" />
+          <TouchableOpacity style={styles.logoutButton} onPress={confirmLogout}>
+            <MaterialIcons name="logout" size={24} color="#333" />
+          </TouchableOpacity>
+        </View>
       </View>
 
       {/* Main Content */}
@@ -101,6 +105,10 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: 'bold',
     color: '#333',
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   logoutButton: {
     padding: 10,

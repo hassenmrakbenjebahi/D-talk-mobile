@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -7,87 +7,86 @@ import {
   ScrollView,
   TouchableOpacity,
   Alert,
+  ActivityIndicator,
+  RefreshControl,
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { COLORS } from '../../constants';
 import { NotificationItem } from '../../components';
+import { notificationService } from '../../services/notificationService';
+
+// Helper function to determine notification type based on message content
+const getNotificationType = (message, design) => {
+  if (!message) return 'default';
+  
+  const messageLower = message.toLowerCase();
+  
+  if (messageLower.includes('approved') && messageLower.includes('successfully')) {
+    return 'designApproved';
+  } else if (messageLower.includes('rejected') && messageLower.includes('policy')) {
+    return 'designRejected';
+  } else if (messageLower.includes('withdrawal') || messageLower.includes('threshold')) {
+    return 'withdrawalThreshold';
+  } else if (messageLower.includes('payment') && messageLower.includes('issue')) {
+    return 'paymentMethodIssue';
+  } else if (messageLower.includes('earnings')) {
+    return 'earnings';
+  } else if (messageLower.includes('payment') && messageLower.includes('failed')) {
+    return 'paymentFailed';
+  }
+  
+  return 'default';
+};
 
 const NotificationScreen = ({ navigation, userType = 'designer' }) => {
-  const [notifications, setNotifications] = useState([
-    {
-      id: '1',
-      type: 'designApproved',
-      message: 'Your design [Name] has been successfully approved and is now live on the platform.',
-      timestamp: '6h',
-      image: require('../../../assets/images/designs/bold.png'),
-    },
-    {
-      id: '2',
-      type: 'designRejected',
-      message: 'Your design [Item Name] was rejected as it does not meet D-Talk\'s policy.',
-      timestamp: '6h',
-      image: require('../../../assets/images/designs/elegant.png'),
-    },
-    {
-      id: '3',
-      type: 'withdrawalThreshold',
-      message: 'Congratulations! You\'ve reached the withdrawal threshold. You can now withdraw your earnings from the dashboard.',
-      timestamp: '12h',
-    },
-    {
-      id: '4',
-      type: 'paymentMethodIssue',
-      message: 'There\'s an issue with your payment method. Please update your payment details to avoid delays.',
-      timestamp: '15h',
-    },
-    {
-      id: '5',
-      type: 'earnings',
-      message: 'Great news! You earned [Amount] TND from a recent sale of [Item Name]. Keep designing and keep earning!',
-      timestamp: '15h',
-    },
-    {
-      id: '6',
-      type: 'paymentFailed',
-      message: 'Your recent payment has failed. Please review your payment information and try again.',
-      timestamp: '16h',
-    },
-    {
-      id: '7',
-      type: 'itemApproved',
-      message: 'Your item [Name] has been successfully approved and is now live on the platform.',
-      timestamp: '20h',
-      image: require('../../../assets/images/designs/minimalist.png'),
-    },
-    {
-      id: '8',
-      type: 'designApproved',
-      message: 'Your design [Name] has been successfully approved and is now live on the platform.',
-      timestamp: '1d',
-      image: require('../../../assets/images/designs/vintage.png'),
-    },
-    {
-      id: '9',
-      type: 'itemApproved',
-      message: 'Your item [Name] has been successfully approved and is now live on the platform.',
-      timestamp: '1d',
-      image: require('../../../assets/images/designs/retro.png'),
-    },
-    {
-      id: '10',
-      type: 'designApproved',
-      message: 'Your design [Name] has been successfully approved and is now live on the platform.',
-      timestamp: '1d',
-      image: require('../../../assets/images/designs/surreal.png'),
-    },
-    {
-      id: '11',
-      type: 'designRejected',
-      message: 'Your design [Item Name] was rejected as it does not meet D-Talk\'s policy.',
-      timestamp: '2d',
-      image: require('../../../assets/images/designs/pro.png'),
-    },
-  ]);
+  const [notifications, setNotifications] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [currentPage, setCurrentPage] = useState(0);
+  const [hasMorePages, setHasMorePages] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+
+  // Fetch notifications from API
+  const fetchNotifications = async (page = 0, isRefresh = false) => {
+    try {
+      if (isRefresh) {
+        setRefreshing(true);
+      } else if (page === 0) {
+        setLoading(true);
+      } else {
+        setLoadingMore(true);
+      }
+
+      const response = await notificationService.getMyNotifications(page);
+      
+      if (response && response.content) {
+        const newNotifications = response.content || [];
+        console.log('📱 Notifications received:', newNotifications.length, 'items');
+        console.log('📱 First notification:', newNotifications[0]);
+        
+        if (page === 0 || isRefresh) {
+          setNotifications(newNotifications);
+        } else {
+          setNotifications(prev => [...prev, ...newNotifications]);
+        }
+        
+        setHasMorePages(!response.last);
+        setCurrentPage(page);
+      }
+    } catch (error) {
+      console.error('Error fetching notifications:', error);
+      Alert.alert('Error', 'Failed to load notifications. Please try again.');
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+      setLoadingMore(false);
+    }
+  };
+
+  // Load initial notifications
+  useEffect(() => {
+    fetchNotifications(0);
+  }, []);
 
   const handleBack = () => {
     navigation.goBack();
@@ -102,8 +101,16 @@ const NotificationScreen = ({ navigation, userType = 'designer' }) => {
         { 
           text: 'Delete', 
           style: 'destructive', 
-          onPress: () => {
-            setNotifications(prev => prev.filter(notification => notification.id !== notificationId));
+          onPress: async () => {
+            try {
+              await notificationService.deleteNotification(notificationId);
+              // Remove the notification from the local state
+              setNotifications(prev => prev.filter(notification => notification.idNotification !== notificationId));
+              console.log('✅ Notification deleted successfully');
+            } catch (error) {
+              console.error('❌ Error deleting notification:', error);
+              Alert.alert('Error', 'Failed to delete notification. Please try again.');
+            }
           }
         }
       ]
@@ -112,19 +119,35 @@ const NotificationScreen = ({ navigation, userType = 'designer' }) => {
 
   const handleClearAll = () => {
     Alert.alert(
-      'Clear All Notifications',
-      'Are you sure you want to clear all notifications?',
+      'Mark All as Read',
+      'Are you sure you want to mark all notifications as read?',
       [
         { text: 'Cancel', style: 'cancel' },
         { 
-          text: 'Clear All', 
-          style: 'destructive', 
-          onPress: () => {
-            setNotifications([]);
+          text: 'Mark as Read', 
+          onPress: async () => {
+            try {
+              await notificationService.markNotificationsAsRead();
+              // Refresh notifications to update the read status
+              fetchNotifications(0, true);
+            } catch (error) {
+              console.error('Error marking notifications as read:', error);
+              Alert.alert('Error', 'Failed to mark notifications as read. Please try again.');
+            }
           }
         }
       ]
     );
+  };
+
+  const handleRefresh = () => {
+    fetchNotifications(0, true);
+  };
+
+  const handleLoadMore = () => {
+    if (hasMorePages && !loadingMore) {
+      fetchNotifications(currentPage + 1);
+    }
   };
 
   return (
@@ -137,31 +160,75 @@ const NotificationScreen = ({ navigation, userType = 'designer' }) => {
         <Text style={styles.headerTitle}>Notification</Text>
         {notifications.length > 0 && (
           <TouchableOpacity style={styles.clearAllButton} onPress={handleClearAll}>
-            <Text style={styles.clearAllText}>Clear All</Text>
+            <Text style={styles.clearAllText}>Mark All Read</Text>
           </TouchableOpacity>
         )}
       </View>
 
       {/* Notifications List */}
-      <ScrollView style={styles.notificationsList} showsVerticalScrollIndicator={false}>
-        {notifications.length > 0 ? (
-          notifications.map((notification) => (
-            <NotificationItem
-              key={notification.id}
-              notification={notification}
-              onDelete={handleDeleteNotification}
+      {loading ? (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={COLORS.PRIMARY} />
+          <Text style={styles.loadingText}>Loading notifications...</Text>
+        </View>
+      ) : (
+        <ScrollView 
+          style={styles.notificationsList} 
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={handleRefresh}
+              colors={[COLORS.PRIMARY]}
+              tintColor={COLORS.PRIMARY}
             />
-          ))
-        ) : (
-          <View style={styles.emptyState}>
-            <MaterialIcons name="notifications-none" size={64} color={COLORS.TEXT_LIGHT} />
-            <Text style={styles.emptyStateTitle}>No Notifications</Text>
-            <Text style={styles.emptyStateText}>
-              You're all caught up! New notifications will appear here.
-            </Text>
-          </View>
-        )}
-      </ScrollView>
+          }
+          onScroll={({ nativeEvent }) => {
+            const { layoutMeasurement, contentOffset, contentSize } = nativeEvent;
+            const paddingToBottom = 20;
+            if (layoutMeasurement.height + contentOffset.y >= contentSize.height - paddingToBottom) {
+              handleLoadMore();
+            }
+          }}
+          scrollEventThrottle={400}
+        >
+          {notifications.length > 0 ? (
+            <>
+              {notifications.map((notification) => {
+                const mappedNotification = {
+                  id: notification.idNotification,
+                  message: notification.message,
+                  timestamp: notification.timeAgo || 'Just now',
+                  isVued: notification.vued, // API uses 'vued' not 'isVued'
+                  type: getNotificationType(notification.message, notification.design),
+                };
+                // console.log('📱 Mapped notification:', mappedNotification);
+                return (
+                  <NotificationItem
+                    key={notification.idNotification}
+                    notification={mappedNotification}
+                    onDelete={handleDeleteNotification}
+                  />
+                );
+              })}
+              {loadingMore && (
+                <View style={styles.loadingMoreContainer}>
+                  <ActivityIndicator size="small" color={COLORS.PRIMARY} />
+                  <Text style={styles.loadingMoreText}>Loading more...</Text>
+                </View>
+              )}
+            </>
+          ) : (
+            <View style={styles.emptyState}>
+              <MaterialIcons name="notifications-none" size={64} color={COLORS.TEXT_LIGHT} />
+              <Text style={styles.emptyStateTitle}>No Notifications</Text>
+              <Text style={styles.emptyStateText}>
+                You're all caught up! New notifications will appear here.
+              </Text>
+            </View>
+          )}
+        </ScrollView>
+      )}
     </SafeAreaView>
   );
 };
@@ -225,6 +292,28 @@ const styles = StyleSheet.create({
     color: COLORS.TEXT_LIGHT,
     textAlign: 'center',
     lineHeight: 20,
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 50,
+  },
+  loadingText: {
+    fontSize: 16,
+    color: COLORS.TEXT_LIGHT,
+    marginTop: 10,
+  },
+  loadingMoreContainer: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 20,
+  },
+  loadingMoreText: {
+    fontSize: 14,
+    color: COLORS.TEXT_LIGHT,
+    marginLeft: 10,
   },
 });
 

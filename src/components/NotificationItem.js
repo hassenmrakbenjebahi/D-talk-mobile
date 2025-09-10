@@ -1,31 +1,63 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import {
   View,
   Text,
   TouchableOpacity,
   StyleSheet,
   Image,
+  Animated,
+  PanResponder,
+  Dimensions,
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { COLORS } from '../constants';
 
 const NotificationItem = ({ notification, onDelete }) => {
+  const translateX = useRef(new Animated.Value(0)).current;
+  const screenWidth = Dimensions.get('window').width;
+
+  const panResponder = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_, gestureState) => {
+        // Only respond to horizontal swipes
+        return Math.abs(gestureState.dx) > Math.abs(gestureState.dy) && Math.abs(gestureState.dx) > 10;
+      },
+      onPanResponderMove: (_, gestureState) => {
+        // Only allow left swipes (negative dx)
+        if (gestureState.dx < 0) {
+          translateX.setValue(Math.max(gestureState.dx, -80));
+        }
+      },
+      onPanResponderRelease: (_, gestureState) => {
+        if (gestureState.dx < -40) {
+          // Swipe threshold reached, show delete action
+          Animated.spring(translateX, {
+            toValue: -80,
+            useNativeDriver: true,
+          }).start();
+        } else {
+          // Snap back to original position
+          Animated.spring(translateX, {
+            toValue: 0,
+            useNativeDriver: true,
+          }).start();
+        }
+      },
+    })
+  ).current;
+
   const renderIcon = () => {
-    if (notification.type === 'designApproved' || notification.type === 'itemApproved') {
+    if (notification.type === 'designApproved') {
       return (
-        <Image 
-          source={notification.image} 
-          style={styles.notificationImage}
-          resizeMode="cover"
-        />
+        <View style={[styles.iconContainer, { backgroundColor: COLORS.SUCCESS }]}>
+          <MaterialIcons name="check-circle" size={20} color={COLORS.WHITE} />
+        </View>
       );
-    } else if (notification.type === 'designRejected' || notification.type === 'itemRejected') {
+    } else if (notification.type === 'designRejected') {
       return (
-        <Image 
-          source={notification.image} 
-          style={styles.notificationImage}
-          resizeMode="cover"
-        />
+        <View style={[styles.iconContainer, { backgroundColor: COLORS.ERROR }]}>
+          <MaterialIcons name="cancel" size={20} color={COLORS.WHITE} />
+        </View>
       );
     } else if (notification.type === 'withdrawalThreshold') {
       return (
@@ -65,33 +97,67 @@ const NotificationItem = ({ notification, onDelete }) => {
     );
   };
 
+  // Dynamic container style based on read status
+  const containerStyle = [
+    styles.container,
+    !notification.isVued && styles.unreadContainer
+  ];
+
   return (
-    <View style={styles.container}>
-      {/* Icon/Image */}
-      <View style={styles.iconSection}>
-        {renderIcon()}
+    <View style={styles.swipeContainer}>
+      {/* Delete Action Background */}
+      <View style={styles.deleteBackground}>
+        <TouchableOpacity
+          style={styles.deleteActionButton}
+          onPress={() => onDelete(notification.id)}
+        >
+          <MaterialIcons name="delete" size={24} color={COLORS.WHITE} />
+          <Text style={styles.deleteActionText}>Delete</Text>
+        </TouchableOpacity>
       </View>
 
-      {/* Content */}
-      <View style={styles.contentSection}>
-        <Text style={styles.notificationText} numberOfLines={2}>
-          {notification.message}
-        </Text>
-        <Text style={styles.timestamp}>{notification.timestamp}</Text>
-      </View>
-
-      {/* Delete Button */}
-      <TouchableOpacity 
-        style={styles.deleteButton} 
-        onPress={() => onDelete(notification.id)}
+      {/* Main Notification Content */}
+      <Animated.View
+        style={[
+          containerStyle,
+          {
+            transform: [{ translateX }],
+          },
+        ]}
+        {...panResponder.panHandlers}
       >
-        <MaterialIcons name="delete" size={16} color={COLORS.TEXT_LIGHT} />
-      </TouchableOpacity>
+        {/* Icon/Image */}
+        <View style={styles.iconSection}>
+          {renderIcon()}
+        </View>
+
+        {/* Content */}
+        <View style={styles.contentSection}>
+          <Text style={styles.notificationText} numberOfLines={2}>
+            {notification.message}
+          </Text>
+          <Text style={styles.timestamp}>{notification.timestamp}</Text>
+        </View>
+      </Animated.View>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
+  swipeContainer: {
+    position: 'relative',
+    overflow: 'hidden',
+  },
+  deleteBackground: {
+    position: 'absolute',
+    right: 0,
+    top: 0,
+    bottom: 0,
+    width: 80,
+    backgroundColor: COLORS.ERROR,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   container: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -99,6 +165,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderBottomWidth: 1,
     borderBottomColor: '#F0F0F0',
+    backgroundColor: COLORS.WHITE,
+  },
+  unreadContainer: {
+    backgroundColor: '#E5E5E5', // Strong gray background for unread notifications
   },
   iconSection: {
     marginRight: 12,
@@ -145,8 +215,18 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: COLORS.TEXT_LIGHT,
   },
-  deleteButton: {
-    padding: 4,
+  deleteActionButton: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 10,
+    width: 80,
+  },
+  deleteActionText: {
+    color: COLORS.WHITE,
+    fontSize: 12,
+    fontWeight: 'bold',
+    marginTop: 4,
   },
 });
 

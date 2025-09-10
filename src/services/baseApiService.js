@@ -62,6 +62,7 @@ export class BaseApiService {
   async request(config) {
     try {
       const response = await this.client(config);
+      // console.log('🔍 Raw axios response:', JSON.stringify(response.data, null, 2));
       return handleApiResponse(response.data);
     } catch (error) {
       console.log('API Request Error:', error);

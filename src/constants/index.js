@@ -114,6 +114,11 @@ export const API_ENDPOINTS = {
     UPDATE_CONTACT_INFO: '/auth/contact-info',
     UPDATE_PROFESSIONAL_INFO: '/auth/professional-info',
   },
+  NOTIFICATION: {
+    MY_NOTIFICATIONS: '/notification/my-notifications',
+    MARK_AS_READ: '/notification/my-notification/mark-vued',
+    DELETE: '/notification/delete',
+  },
 };
 
 // Export constants here
