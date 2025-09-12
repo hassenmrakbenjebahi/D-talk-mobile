@@ -6,6 +6,7 @@ import { earningService } from './earningService';
 import { imageService } from './imageService';
 import { userService } from './userService';
 import { notificationService } from './notificationService';
+import { bankTransactionService } from './bankTransactionService';
 
 // Export individual services
 export { authService } from './authService';
@@ -15,6 +16,7 @@ export { earningService } from './earningService';
 export { imageService } from './imageService';
 export { userService } from './userService';
 export { notificationService } from './notificationService';
+export { bankTransactionService } from './bankTransactionService';
 
 // Export default object with all services
 export default {
@@ -25,4 +27,5 @@ export default {
   image: imageService,
   user: userService,
   notification: notificationService,
+  bankTransaction: bankTransactionService,
 };

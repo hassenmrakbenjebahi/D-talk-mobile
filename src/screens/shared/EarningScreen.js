@@ -11,13 +11,13 @@ import {
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { COLORS } from '../../constants';
-import { FilterPeriodModal } from '../../components';
+import { FilterPeriodModal, SideMenu, FashionDesignerSideMenu } from '../../components';
 import { earningService } from '../../services';
 
 const EarningScreen = ({ navigation, userType = 'designer' }) => {
   // State for earnings data
   const [currentEarnings, setCurrentEarnings] = useState(0);
-  const [paymentThreshold] = useState(100000); // 100,000 TND
+  const [paymentThreshold] = useState(100); // 100 TND - minimum withdrawal threshold
   const [earningsMessage, setEarningsMessage] = useState('');
   const [loadingEarnings, setLoadingEarnings] = useState(true);
   
@@ -29,10 +29,25 @@ const EarningScreen = ({ navigation, userType = 'designer' }) => {
   
   // State for date filtering
   const [showDateFilter, setShowDateFilter] = useState(false);
-  const [firstDate, setFirstDate] = useState('01/01/2024');
-  const [lastDate, setLastDate] = useState('31/12/2024');
+  const [firstDate, setFirstDate] = useState(() => {
+    const today = new Date();
+    const day = today.getDate().toString().padStart(2, '0');
+    const month = (today.getMonth() + 1).toString().padStart(2, '0');
+    const year = today.getFullYear();
+    return `${day}/${month}/${year}`;
+  });
+  const [lastDate, setLastDate] = useState(() => {
+    const today = new Date();
+    const day = today.getDate().toString().padStart(2, '0');
+    const month = (today.getMonth() + 1).toString().padStart(2, '0');
+    const year = today.getFullYear();
+    return `${day}/${month}/${year}`;
+  });
   const [filteredTransactions, setFilteredTransactions] = useState([]);
   const [isFiltered, setIsFiltered] = useState(false);
+  
+  // State for sidebar
+  const [showSidebar, setShowSidebar] = useState(false);
 
   // Configuration based on user type
   const config = {
@@ -51,6 +66,20 @@ const EarningScreen = ({ navigation, userType = 'designer' }) => {
   };
 
   const currentConfig = config[userType];
+
+  // Function to translate French status to English
+  const getStatusInEnglish = (status) => {
+    switch (status) {
+      case 'EN_ATTENTE':
+        return 'Pending';
+      case 'CONFIRME':
+        return 'Confirmed';
+      case 'ECHEC':
+        return 'Failed';
+      default:
+        return status || 'N/A';
+    }
+  };
 
   // Load earnings data on component mount
   useEffect(() => {
@@ -121,7 +150,15 @@ const EarningScreen = ({ navigation, userType = 'designer' }) => {
   const canWithdraw = currentEarnings >= 100;
 
   const handleBack = () => {
-    navigation.goBack();
+    // Navigate to appropriate dashboard based on user type
+    if (userType === 'designer') {
+      navigation.navigate('DashboardDesigner');
+    } else if (userType === 'fashionDesigner') {
+      navigation.navigate('FashionDesignerDashboard');
+    } else {
+      // Fallback to goBack if userType is not recognized
+      navigation.goBack();
+    }
   };
 
   const handleWithdraw = () => {
@@ -149,12 +186,32 @@ const EarningScreen = ({ navigation, userType = 'designer' }) => {
 
       // Convert date format from DD/MM/YYYY to YYYY-MM-DD for API
       const formatDateForAPI = (dateStr) => {
-        const [day, month, year] = dateStr.split('/');
-        return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+        // Handle different possible date formats
+        if (dateStr.includes('/')) {
+          // DD/MM/YYYY format
+          const [day, month, year] = dateStr.split('/');
+          return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+        } else if (dateStr.includes('-')) {
+          // Already in YYYY-MM-DD format or similar
+          return dateStr;
+        } else {
+          // Try to parse as a Date object and convert
+          const date = new Date(dateStr);
+          if (!isNaN(date.getTime())) {
+            const year = date.getFullYear();
+            const month = (date.getMonth() + 1).toString().padStart(2, '0');
+            const day = date.getDate().toString().padStart(2, '0');
+            return `${year}-${month}-${day}`;
+          }
+        }
+        return dateStr; // Fallback to original string
       };
 
       const startDate = formatDateForAPI(firstDate);
       const endDate = formatDateForAPI(lastDate);
+      
+      console.log('Original dates:', { firstDate, lastDate });
+      console.log('Formatted dates for API:', { startDate, endDate });
 
       const response = await earningService.getTransactions({
         page: 0,
@@ -208,7 +265,10 @@ const EarningScreen = ({ navigation, userType = 'designer' }) => {
         </View>
 
         {/* Your Earnings Section */}
-        <View style={styles.earningsCard}>
+        <View style={[
+          styles.earningsCard,
+          currentEarnings >= 100 && styles.earningsCardGreen
+        ]}>
           <Text style={styles.earningsTitle}>Your Earnings</Text>
 
           <View style={styles.earningsContent}>
@@ -254,12 +314,20 @@ const EarningScreen = ({ navigation, userType = 'designer' }) => {
                 ]}
               />
             </View>
-            <Text style={styles.progressText}>
-              You're {progressPercentage.toFixed(1)}% of your payment threshold
-            </Text>
-            <Text style={styles.thresholdText}>
-              Payment threshold: {paymentThreshold.toLocaleString()} TND
-            </Text>
+            <View style={styles.progressInfo}>
+              <Text style={styles.progressText}>
+                {currentEarnings >= paymentThreshold ? 
+                  `🎉 You can withdraw! (${progressPercentage.toFixed(1)}%)` :
+                  `You're ${progressPercentage.toFixed(1)}% to withdrawal threshold`
+                }
+              </Text>
+              <Text style={styles.thresholdText}>
+                {currentEarnings >= paymentThreshold ? 
+                  `Minimum withdrawal: ${paymentThreshold} TND ✅` :
+                  `Need ${(paymentThreshold - currentEarnings).toFixed(1)} more TND to withdraw`
+                }
+              </Text>
+            </View>
           </View>
 
           <TouchableOpacity style={styles.motivationLink}>
@@ -348,10 +416,6 @@ const EarningScreen = ({ navigation, userType = 'designer' }) => {
                   {filteredTransactions.map((transaction, index) => (
                     <View key={transaction.idTransaction || index} style={styles.transactionItem}>
                       <View style={styles.transactionRow}>
-                        <Text style={styles.transactionLabel}>Transaction ID:</Text>
-                        <Text style={styles.transactionValue}>{transaction.idTransaction || 'N/A'}</Text>
-                      </View>
-                      <View style={styles.transactionRow}>
                         <Text style={styles.transactionLabel}>Date:</Text>
                         <Text style={styles.transactionValue}>
                           {transaction.date ? 
@@ -370,11 +434,11 @@ const EarningScreen = ({ navigation, userType = 'designer' }) => {
                         <Text style={styles.transactionLabel}>Status:</Text>
                         <Text style={[
                           styles.transactionValue,
-                          (transaction.status === 'COMPLETED' || transaction.status === 'COMPLETE') && styles.statusCompleted,
+                          (transaction.status === 'CONFIRME' || transaction.status === 'COMPLETED' || transaction.status === 'COMPLETE') && styles.statusCompleted,
                           (transaction.status === 'EN_ATTENTE' || transaction.status === 'PENDING') && styles.statusPending,
-                          (transaction.status === 'FAILED' || transaction.status === 'ECHEC') && styles.statusFailed,
+                          (transaction.status === 'ECHEC' || transaction.status === 'FAILED') && styles.statusFailed,
                         ]}>
-                          {transaction.status || 'N/A'}
+                          {getStatusInEnglish(transaction.status)}
                         </Text>
                       </View>
                       {transaction.issue && (
@@ -403,10 +467,6 @@ const EarningScreen = ({ navigation, userType = 'designer' }) => {
                   {transactions.map((transaction, index) => (
                     <View key={transaction.idTransaction || index} style={styles.transactionItem}>
                       <View style={styles.transactionRow}>
-                        <Text style={styles.transactionLabel}>Transaction ID:</Text>
-                        <Text style={styles.transactionValue}>{transaction.idTransaction || 'N/A'}</Text>
-                      </View>
-                      <View style={styles.transactionRow}>
                         <Text style={styles.transactionLabel}>Date:</Text>
                         <Text style={styles.transactionValue}>
                           {transaction.date ? 
@@ -425,11 +485,11 @@ const EarningScreen = ({ navigation, userType = 'designer' }) => {
                         <Text style={styles.transactionLabel}>Status:</Text>
                         <Text style={[
                           styles.transactionValue,
-                          (transaction.status === 'COMPLETED' || transaction.status === 'COMPLETE') && styles.statusCompleted,
+                          (transaction.status === 'CONFIRME' || transaction.status === 'COMPLETED' || transaction.status === 'COMPLETE') && styles.statusCompleted,
                           (transaction.status === 'EN_ATTENTE' || transaction.status === 'PENDING') && styles.statusPending,
-                          (transaction.status === 'FAILED' || transaction.status === 'ECHEC') && styles.statusFailed,
+                          (transaction.status === 'ECHEC' || transaction.status === 'FAILED') && styles.statusFailed,
                         ]}>
-                          {transaction.status || 'N/A'}
+                          {getStatusInEnglish(transaction.status)}
                         </Text>
                       </View>
                       {transaction.issue && (
@@ -481,6 +541,21 @@ const EarningScreen = ({ navigation, userType = 'designer' }) => {
           )}
         </View>
       </ScrollView>
+
+      {/* Sidebar */}
+      {userType === 'designer' ? (
+        <SideMenu
+          visible={showSidebar}
+          onClose={() => setShowSidebar(false)}
+          navigation={navigation}
+        />
+      ) : (
+        <FashionDesignerSideMenu
+          visible={showSidebar}
+          onClose={() => setShowSidebar(false)}
+          navigation={navigation}
+        />
+      )}
     </SafeAreaView>
   );
 };
@@ -502,6 +577,12 @@ const styles = StyleSheet.create({
     paddingBottom: 10,
   },
   backButton: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  menuButton: {
     width: 40,
     height: 40,
     alignItems: 'center',
@@ -543,6 +624,9 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 20,
     marginBottom: 20,
+  },
+  earningsCardGreen: {
+    backgroundColor: '#E8F5E8', // Light green background when earnings >= 100
   },
   earningsTitle: {
     fontSize: 20,
@@ -591,17 +675,27 @@ const styles = StyleSheet.create({
   progressContainer: {
     marginBottom: 15,
   },
+  progressInfo: {
+    alignItems: 'center',
+  },
   progressBar: {
-    height: 8,
+    height: 12,
     backgroundColor: COLORS.BORDER_LIGHT,
-    borderRadius: 4,
-    marginBottom: 10,
+    borderRadius: 6,
+    marginBottom: 15,
     overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: COLORS.BORDER_MEDIUM,
   },
   progressFill: {
     height: '100%',
     backgroundColor: COLORS.SUCCESS,
-    borderRadius: 4,
+    borderRadius: 6,
+    shadowColor: COLORS.SUCCESS,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 3,
   },
   progressText: {
     fontSize: 14,

@@ -24,7 +24,8 @@ const CustomDatePicker = ({
     }
   }, [value]);
 
-  const months = [
+  const months = Array.from({ length: 12 }, (_, i) => i + 1);
+  const monthNames = [
     'January', 'February', 'March', 'April', 'May', 'June',
     'July', 'August', 'September', 'October', 'November', 'December'
   ];
@@ -103,7 +104,10 @@ const CustomDatePicker = ({
             <View style={styles.pickerContainer}>
               <View style={styles.pickerRow}>
                 {renderPickerColumn(days, selectedDay, setSelectedDay, 'Day')}
-                {renderPickerColumn(months, selectedMonth, setSelectedMonth, 'Month')}
+                {renderPickerColumn(monthNames, monthNames[selectedMonth - 1], (monthName) => {
+                  const monthIndex = monthNames.indexOf(monthName);
+                  setSelectedMonth(monthIndex + 1);
+                }, 'Month')}
                 {renderPickerColumn(years, selectedYear, setSelectedYear, 'Year')}
               </View>
             </View>

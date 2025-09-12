@@ -10,7 +10,7 @@ export class BaseApiService {
   constructor() {
     this.client = axios.create({
       baseURL: API_CONFIG.BASE_URL,
-      // No timeout - let requests take as long as needed for slow connections
+      timeout: 30000, // 30 seconds timeout
       headers: API_CONFIG.HEADERS,
     });
 

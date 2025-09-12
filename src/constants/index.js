@@ -121,6 +121,9 @@ export const API_ENDPOINTS = {
     MARK_AS_READ: '/notification/my-notification/mark-vued',
     DELETE: '/notification/delete',
   },
+  BANK_ACCOUNT: {
+    MY_ACCOUNTS: '/bank-account/my-account',
+  },
 };
 
 // Export constants here
