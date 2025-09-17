@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -6,16 +6,38 @@ import {
   StyleSheet,
   SafeAreaView,
   Modal,
-  Animated,
+  ScrollView,
+  RefreshControl,
+  Alert,
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import SideMenu from '../../components/SideMenu';
 import NotificationIcon from '../../components/NotificationIcon';
 import { useLogout } from '../../hooks';
+import { COLORS } from '../../constants';
+import {
+  KPICard,
+  StatCard,
+  ChartCard,
+  PieChart,
+  BarChart,
+  ArtworkCarousel,
+  MonthlyComparison,
+  EmptyDashboardState,
+} from '../../components/dashboard';
+import FilterPeriodModal from '../../components/FilterPeriodModal';
+import { dashboardService } from '../../services';
 
 const DashboardDesignerScreen = ({ navigation }) => {
   const [isMenuVisible, setIsMenuVisible] = useState(false);
   const [activeScreen] = useState('dashboard');
+  const [isFilterModalVisible, setIsFilterModalVisible] = useState(false);
+  const [firstDate, setFirstDate] = useState('01/01/2024');
+  const [lastDate, setLastDate] = useState('31/12/2024');
+  const [filterPeriod, setFilterPeriod] = useState('All Time');
+  const [dashboardData, setDashboardData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
 
   // Use logout hook
   const { confirmLogout } = useLogout();
@@ -28,34 +50,199 @@ const DashboardDesignerScreen = ({ navigation }) => {
     setIsMenuVisible(false);
   };
 
+  // Fetch dashboard data from API
+  const fetchDashboardData = async (useDateFilter = false) => {
+    try {
+      setLoading(true);
+      
+      let startDate = null;
+      let endDate = null;
+      
+      // Only apply date filter if user has selected dates
+      if (useDateFilter) {
+        // Convert dates from DD/MM/YYYY to YYYY-MM-DD format for API
+        const convertDateFormat = (dateStr) => {
+          if (!dateStr) return null;
+          const [day, month, year] = dateStr.split('/');
+          return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+        };
+        
+        startDate = convertDateFormat(firstDate);
+        endDate = convertDateFormat(lastDate);
+      }
+      
+      const response = await dashboardService.getDesignerStats(startDate, endDate);
+      setDashboardData(response);
+    } catch (error) {
+      console.error('Error fetching dashboard data:', error);
+      Alert.alert(
+        'Error',
+        'Failed to load dashboard data. Please try again.',
+        [{ text: 'OK' }]
+      );
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  };
+
+  // Load data on component mount (without date filter)
+  useEffect(() => {
+    fetchDashboardData(false); // No date filter on initial load
+  }, []);
+
+  // Refresh data (without date filter)
+  const onRefresh = () => {
+    setRefreshing(true);
+    fetchDashboardData(false); // No date filter on refresh
+  };
+
+  // Handle filter application (with date filter)
+  const handleApplyFilter = () => {
+    setIsFilterModalVisible(false);
+    fetchDashboardData(true); // Apply date filter when user selects dates
+  };
+
+  // Handle artwork press
+  const handleArtworkPress = (artwork) => {
+    navigation.navigate('DetailDesign', { designId: artwork.id });
+  };
+
+  // Handle navigation to different screens
+  const handleNavigateToDesigns = () => {
+    navigation.navigate('MyDesigns');
+  };
+
+  const handleNavigateToPendingDesigns = () => {
+    navigation.navigate('MyDesigns', { filter: 'pending' });
+  };
+
+  // Check if we have data to display
+  const hasData = dashboardData && (
+    dashboardData.totalEarnings > 0 || 
+    dashboardData.totalSales > 0 || 
+    (dashboardData.categorySales && dashboardData.categorySales.length > 0)
+  );
+
   return (
     <SafeAreaView style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.menuButton} onPress={toggleMenu}>
-          <MaterialIcons name="menu" size={24} color="#333" />
+          <MaterialIcons name="menu" size={24} color={COLORS.TEXT_PRIMARY} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Dashboard</Text>
+        <Text style={styles.headerTitle}>Dashboard Overview</Text>
         <View style={styles.headerActions}>
           <NotificationIcon navigation={navigation} userType="designer" />
           <TouchableOpacity style={styles.logoutButton} onPress={confirmLogout}>
-            <MaterialIcons name="logout" size={24} color="#333" />
+            <MaterialIcons name="logout" size={24} color={COLORS.TEXT_PRIMARY} />
           </TouchableOpacity>
         </View>
       </View>
 
-      {/* Main Content */}
-      <View style={styles.content}>
-        <Text style={styles.title}>Hello Designer</Text>
-        <Text style={styles.subtitle}>Welcome to D-talk Designer Platform</Text>
-        
+      {/* Filter Section */}
+      <View style={styles.filterSection}>
         <TouchableOpacity 
-          style={styles.backButton} 
-          onPress={confirmLogout}
+          style={styles.filterButton}
+          onPress={() => setIsFilterModalVisible(true)}
         >
-          <Text style={styles.backButtonText}>Logout</Text>
+          <View style={styles.filterIconContainer}>
+            <MaterialIcons name="calendar-today" size={16} color={COLORS.TEXT_SECONDARY} />
+          </View>
+          <View style={styles.filterTextContainer}>
+            <Text style={styles.filterButtonText}>Filter Periode</Text>
+            <Text style={styles.filterPeriodText}>{filterPeriod}</Text>
+          </View>
+          <MaterialIcons name="keyboard-arrow-down" size={16} color={COLORS.TEXT_SECONDARY} />
         </TouchableOpacity>
       </View>
+
+      {/* Main Content */}
+      {loading ? (
+        <View style={styles.loadingContainer}>
+          <Text style={styles.loadingText}>Loading dashboard data...</Text>
+        </View>
+      ) : !hasData ? (
+        <EmptyDashboardState />
+      ) : (
+        <ScrollView 
+          style={styles.content}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+          }
+        >
+        {/* KPI Cards */}
+        <View style={styles.kpiContainer}>
+          <KPICard
+            title="Earning"
+            value={dashboardData.totalEarnings || 0}
+            period="Today"
+            icon="attach-money"
+            trend={true}
+            trendValue={10}
+          />
+          <KPICard
+            title="Sales"
+            value={dashboardData.totalSales || 0}
+            period="Today"
+            icon="shopping-bag"
+            trend={true}
+            trendValue={5}
+          />
+        </View>
+
+          {/* Design Status Cards */}
+          <View style={styles.statContainer}>
+            <StatCard
+              title="Design Collection"
+              value={`${dashboardData.approvedDesigns || 0} Designs`}
+              icon="collections"
+              onPress={handleNavigateToDesigns}
+            />
+            <StatCard
+              title="Design Pending"
+              value={`${dashboardData.pendingDesigns || 0} In process`}
+              icon="schedule"
+              onPress={handleNavigateToPendingDesigns}
+            />
+          </View>
+
+          {/* Sales by Design Category Chart */}
+          <View style={styles.chartContainer}>
+            <ChartCard height={280}>
+              <PieChart data={dashboardData.categorySales || []} />
+            </ChartCard>
+          </View>
+
+          {/* Monthly Revenue Chart */}
+          <View style={styles.chartContainer}>
+            <ChartCard title="Monthly Revenue" height={250}>
+              <BarChart 
+                data={dashboardData.monthlyRevenues || []} 
+                title=""
+              />
+            </ChartCard>
+          </View>
+
+          {/* Artwork Carousels */}
+          {dashboardData.topSellingDesigns && dashboardData.topSellingDesigns.length > 0 && (
+            <View style={styles.artworkContainer}>
+              <ArtworkCarousel
+                title="5 Best seller Artworks"
+                data={dashboardData.topSellingDesigns}
+                onItemPress={handleArtworkPress}
+              />
+            </View>
+          )}
+
+        {/* Monthly Comparison */}
+        <View style={styles.comparisonContainer}>
+          <MonthlyComparison
+            salesGrowth={dashboardData.monthlySalesGrowth || 0}
+          />
+        </View>
+        </ScrollView>
+      )}
 
       {/* Side Menu Modal */}
       <Modal
@@ -79,6 +266,17 @@ const DashboardDesignerScreen = ({ navigation }) => {
           />
         </View>
       </Modal>
+
+      {/* Filter Period Modal */}
+      <FilterPeriodModal
+        visible={isFilterModalVisible}
+        onClose={() => setIsFilterModalVisible(false)}
+        onApplyFilter={handleApplyFilter}
+        firstDate={firstDate}
+        lastDate={lastDate}
+        onFirstDateChange={setFirstDate}
+        onLastDateChange={setLastDate}
+      />
     </SafeAreaView>
   );
 };
@@ -86,25 +284,36 @@ const DashboardDesignerScreen = ({ navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: COLORS.BACKGROUND_LIGHT,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 20,
-    paddingVertical: 15,
-    backgroundColor: '#fff',
+    paddingVertical: 18,
+    backgroundColor: COLORS.WHITE,
     borderBottomWidth: 1,
-    borderBottomColor: '#e0e0e0',
+    borderBottomColor: COLORS.BORDER_LIGHT,
+    shadowColor: COLORS.BLACK,
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 3,
   },
   menuButton: {
     padding: 10,
   },
   headerTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#333',
+    fontSize: 20,
+    fontWeight: '700',
+    color: COLORS.TEXT_PRIMARY,
+    flex: 1,
+    marginLeft: 12,
+    letterSpacing: 0.3,
   },
   headerActions: {
     flexDirection: 'row',
@@ -113,35 +322,86 @@ const styles = StyleSheet.create({
   logoutButton: {
     padding: 10,
   },
+  filterSection: {
+    backgroundColor: COLORS.WHITE,
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.BORDER_LIGHT,
+    alignItems: 'flex-end',
+  },
+  filterButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.WHITE,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: COLORS.BORDER_LIGHT,
+    shadowColor: COLORS.BLACK,
+    shadowOffset: {
+      width: 0,
+      height: 3,
+    },
+    shadowOpacity: 0.12,
+    shadowRadius: 6,
+    elevation: 4,
+  },
+  filterIconContainer: {
+    marginRight: 8,
+  },
+  filterTextContainer: {
+    marginRight: 6,
+  },
+  filterButtonText: {
+    fontSize: 12,
+    color: COLORS.TEXT_PRIMARY,
+    fontWeight: '600',
+    lineHeight: 14,
+  },
+  filterPeriodText: {
+    fontSize: 12,
+    color: COLORS.TEXT_SECONDARY,
+    fontWeight: '400',
+    lineHeight: 14,
+  },
   content: {
+    flex: 1,
+    paddingHorizontal: 12,
+    paddingTop: 24,
+    paddingBottom: 24,
+    backgroundColor: COLORS.BACKGROUND_LIGHT,
+  },
+  loadingContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
+    paddingTop: 60,
   },
-  title: {
-    fontSize: 32,
-    fontWeight: 'bold',
-    color: '#333',
-    marginBottom: 10,
-    textAlign: 'center',
-  },
-  subtitle: {
-    fontSize: 18,
-    color: '#666',
-    marginBottom: 40,
-    textAlign: 'center',
-  },
-  backButton: {
-    backgroundColor: '#007AFF',
-    paddingHorizontal: 30,
-    paddingVertical: 15,
-    borderRadius: 8,
-  },
-  backButtonText: {
-    color: '#fff',
+  loadingText: {
     fontSize: 16,
-    fontWeight: '600',
+    color: COLORS.TEXT_SECONDARY,
+    textAlign: 'center',
+  },
+  kpiContainer: {
+    flexDirection: 'row',
+    marginBottom: 24,
+    gap: 8,
+  },
+  statContainer: {
+    marginBottom: 24,
+    gap: 8,
+  },
+  chartContainer: {
+    marginBottom: 24,
+  },
+  artworkContainer: {
+    marginBottom: 24,
+  },
+  comparisonContainer: {
+    marginBottom: 24,
   },
   modalOverlay: {
     flex: 1,

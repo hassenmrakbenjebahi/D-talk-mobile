@@ -2,59 +2,119 @@ import React from 'react';
 import {
   View,
   Text,
-  TouchableOpacity,
   StyleSheet,
 } from 'react-native';
 import { COLORS } from '../constants';
 
-const PaymentIssueCard = ({ issue, onViewDetails }) => {
+const PaymentIssueCard = ({ issue }) => {
+  // Helper function to format payment mode
+  const formatPaymentMode = (mode) => {
+    switch (mode) {
+      case 'D17':
+        return 'D17';
+      case 'CARTE_CREDIT':
+        return 'Credit Card';
+      case 'WESTERN':
+        return 'Western Union';
+      default:
+        return mode || 'Unknown';
+    }
+  };
+
+  // Helper function to format date - keep original format from API
+  const formatDate = (dateString) => {
+    if (!dateString) return 'N/A';
+    return dateString; // Keep the original format from API (YYYY-MM-DD)
+  };
+
+  // Helper function to get status color
+  const getStatusColor = (status) => {
+    switch (status) {
+      case 'ECHEC':
+        return '#FFCDD2'; // Light red
+      case 'EN_ATTENTE':
+        return '#E0E0E0'; // Light gray
+      case 'SUCCES':
+        return '#C8E6C9'; // Light green
+      default:
+        return '#E0E0E0';
+    }
+  };
+
+  // Helper function to get status text
+  const getStatusText = (status) => {
+    switch (status) {
+      case 'ECHEC':
+        return 'Failed';
+      case 'EN_ATTENTE':
+        return 'Pending';
+      case 'SUCCES':
+        return 'Success';
+      default:
+        return status || 'Unknown';
+    }
+  };
+
   return (
     <View style={styles.card}>
       {/* Transaction ID Row */}
       <View style={styles.row}>
         <Text style={styles.label}>Transaction ID</Text>
-        <Text style={styles.value}>{issue.id}</Text>
+        <Text style={styles.value}>{issue.idTransaction || issue.id}</Text>
       </View>
 
       {/* Payment Method Row */}
       <View style={styles.row}>
         <Text style={styles.label}>Payment Method</Text>
-        <Text style={styles.value}>{issue.paymentMethod}</Text>
+        <Text style={styles.value}>
+          {issue.bankAccount ? formatPaymentMode(issue.bankAccount.modePayment) : (issue.paymentMethod || 'N/A')}
+        </Text>
       </View>
 
-      {/* Issue Description Row */}
-      <View style={styles.row}>
-        <Text style={styles.label}>Issue Description</Text>
-        <Text style={styles.value}>{issue.issueDescription}</Text>
-      </View>
+      {/* Bank Name Row */}
+      {issue.bankAccount && (
+        <View style={styles.row}>
+          <Text style={styles.label}>Bank Name</Text>
+          <Text style={styles.value}>{issue.bankAccount.bankName || 'N/A'}</Text>
+        </View>
+      )}
+
+      {/* Account Holder Row */}
+      {issue.bankAccount && (
+        <View style={styles.row}>
+          <Text style={styles.label}>Account Holder</Text>
+          <Text style={styles.value}>{issue.bankAccount.accountHolderName || 'N/A'}</Text>
+        </View>
+      )}
+
+      {/* Issue Description Row - only show if there's an issue */}
+      {issue.issue && (
+        <View style={styles.row}>
+          <Text style={styles.label}>Issue Description</Text>
+          <Text style={styles.value}>{issue.issue}</Text>
+        </View>
+      )}
 
       {/* Amount Row */}
       <View style={styles.row}>
         <Text style={styles.label}>Amount</Text>
-        <Text style={styles.amountValue}>{issue.amount}TND</Text>
+        <Text style={styles.amountValue}>{issue.montant || issue.amount}TND</Text>
       </View>
 
       {/* Date Row */}
       <View style={styles.row}>
         <Text style={styles.label}>Date</Text>
-        <Text style={styles.value}>{issue.date}</Text>
+        <Text style={styles.value}>{formatDate(issue.date)}</Text>
       </View>
 
       {/* Status Row */}
       <View style={styles.row}>
         <Text style={styles.label}>Status</Text>
-        <View style={[styles.statusBadge, { backgroundColor: issue.statusColor }]}>
-          <Text style={styles.statusText}>{issue.status}</Text>
+        <View style={[styles.statusBadge, { backgroundColor: getStatusColor(issue.status) }]}>
+          <Text style={styles.statusText}>{getStatusText(issue.status)}</Text>
         </View>
       </View>
 
-      {/* View Details Row */}
-      <View style={styles.row}>
-        <Text style={styles.label}>Payment Method</Text>
-        <TouchableOpacity onPress={() => onViewDetails(issue.id)}>
-          <Text style={styles.viewDetailsText}>View details</Text>
-        </TouchableOpacity>
-      </View>
     </View>
   );
 };
@@ -112,13 +172,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '500',
     color: COLORS.TEXT_PRIMARY,
-  },
-  viewDetailsText: {
-    fontSize: 14,
-    color: COLORS.PRIMARY,
-    textDecorationLine: 'underline',
-    flex: 1,
-    textAlign: 'right',
   },
 });
 

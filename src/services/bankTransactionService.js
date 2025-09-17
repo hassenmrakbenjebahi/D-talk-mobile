@@ -72,6 +72,39 @@ class BankTransactionService extends BaseApiService {
   }
 
   /**
+   * Delete a bank account
+   * @param {number} accountId - Bank account ID to delete
+   * @returns {Promise<Object>} API response
+   */
+  async deleteBankAccount(accountId) {
+    try {
+      console.log('🚀 Deleting bank account:', accountId);
+      const response = await this.delete(`/bank-account/delete/${accountId}`);
+      console.log('✅ Bank account deleted successfully:', response);
+      return response;
+    } catch (error) {
+      console.error('❌ Error deleting bank account:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Get failed payment transactions (ECHEC status only)
+   * @returns {Promise<Object>} API response with failed transactions only
+   */
+  async getFailedTransactions() {
+    try {
+      console.log('🚀 Fetching failed payment transactions (ECHEC status only)...');
+      const response = await this.get(`/transaction/my-transactions?status=ECHEC`);
+      console.log('✅ Failed transactions fetched successfully:', response);
+      return response;
+    } catch (error) {
+      console.error('❌ Error fetching failed transactions:', error);
+      throw error;
+    }
+  }
+
+  /**
    * Get available payment modes
    * @returns {Array} Available payment modes
    */

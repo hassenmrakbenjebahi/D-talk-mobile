@@ -368,6 +368,50 @@ const WithdrawScreen = ({ navigation, route, userType = 'designer' }) => {
     }
   }, [errors]);
 
+  const handleDeleteAccount = useCallback(async (accountId, accountName) => {
+    Alert.alert(
+      'Delete Bank Account',
+      `Are you sure you want to delete the account "${accountName}"? This action cannot be undone.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { 
+          text: 'Delete', 
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              console.log('Deleting bank account:', accountId);
+              const response = await bankTransactionService.deleteBankAccount(accountId);
+              console.log('Bank account deleted successfully:', response);
+              
+              // Remove the account from the local state
+              setBankAccounts(prev => prev.filter(account => account.idBankAccount !== accountId));
+              
+              // If the deleted account was selected, select another account or clear selection
+              if (selectedAccount && selectedAccount.idBankAccount === accountId) {
+                const remainingAccounts = bankAccounts.filter(account => account.idBankAccount !== accountId);
+                if (remainingAccounts.length > 0) {
+                  const defaultAccount = remainingAccounts.find(account => account.default);
+                  setSelectedAccount(defaultAccount || remainingAccounts[0]);
+                } else {
+                  setSelectedAccount(null);
+                }
+              }
+              
+              Alert.alert('Success', 'Bank account deleted successfully');
+            } catch (error) {
+              console.error('Error deleting bank account:', error);
+              Alert.alert(
+                'Error',
+                error.response?.data?.message || 'Failed to delete bank account. Please try again.',
+                [{ text: 'OK' }]
+              );
+            }
+          }
+        }
+      ]
+    );
+  }, [selectedAccount, bankAccounts]);
+
   // Render Methods
   const renderBalanceSection = () => (
     <View style={styles.balanceSection}>
@@ -478,12 +522,21 @@ const WithdrawScreen = ({ navigation, route, userType = 'designer' }) => {
                   </View>
                   <Text style={styles.accountNumber}>{account.rib}</Text>
                 </View>
-                <View style={styles.accountSelection}>
-                  <MaterialIcons 
-                    name={selectedAccount?.idBankAccount === account.idBankAccount ? "radio-button-checked" : "radio-button-unchecked"} 
-                    size={24} 
-                    color={selectedAccount?.idBankAccount === account.idBankAccount ? COLORS.PRIMARY : COLORS.TEXT_LIGHT} 
-                  />
+                <View style={styles.accountActions}>
+                  <View style={styles.accountSelection}>
+                    <MaterialIcons 
+                      name={selectedAccount?.idBankAccount === account.idBankAccount ? "radio-button-checked" : "radio-button-unchecked"} 
+                      size={24} 
+                      color={selectedAccount?.idBankAccount === account.idBankAccount ? COLORS.PRIMARY : COLORS.TEXT_LIGHT} 
+                    />
+                  </View>
+                  <TouchableOpacity 
+                    style={styles.deleteButton}
+                    onPress={() => handleDeleteAccount(account.idBankAccount, account.bankName)}
+                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  >
+                    <MaterialIcons name="delete-outline" size={18} color={COLORS.TEXT_LIGHT} />
+                  </TouchableOpacity>
                 </View>
               </TouchableOpacity>
             ))}
@@ -1067,8 +1120,20 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: COLORS.TEXT_LIGHT,
   },
+  accountActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minWidth: 60,
+  },
+  deleteButton: {
+    padding: 6,
+    borderRadius: 15,
+    backgroundColor: 'transparent',
+    opacity: 0.6,
+  },
   accountSelection: {
-    marginLeft: 10,
+    marginLeft: 0,
   },
   noAccountsContainer: {
     alignItems: 'center',

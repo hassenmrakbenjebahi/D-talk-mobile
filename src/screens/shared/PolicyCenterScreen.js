@@ -7,6 +7,7 @@ import {
   SafeAreaView,
   Alert,
   FlatList,
+  ScrollView,
   ActivityIndicator,
   RefreshControl,
 } from 'react-native';
@@ -14,12 +15,14 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { COLORS } from '../../constants';
 import { PaymentIssueCard, RejectedDesignCard } from '../../components';
 import { designService } from '../../services/designService';
+import { bankTransactionService } from '../../services/bankTransactionService';
 import { handleApiError } from '../../utils';
 import { ErrorAlert, SuccessAlert } from '../../components';
 
 const PolicyCenterScreen = ({ navigation, userType = 'designer' }) => {
   const [activeTab, setActiveTab] = useState('paymentIssues');
   const [rejectedDesigns, setRejectedDesigns] = useState([]);
+  const [failedTransactions, setFailedTransactions] = useState([]);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -30,6 +33,7 @@ const PolicyCenterScreen = ({ navigation, userType = 'designer' }) => {
   const [showSuccessAlert, setShowSuccessAlert] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
   const [deletingDesignId, setDeletingDesignId] = useState(null);
+  const [loadingTransactions, setLoadingTransactions] = useState(false);
 
   // Configuration based on user type
   const config = {
@@ -49,36 +53,91 @@ const PolicyCenterScreen = ({ navigation, userType = 'designer' }) => {
 
   const currentConfig = config[userType];
 
-  // Mock data for payment issues - updated to match Figma design
-  const paymentIssues = [
-    {
-      id: '58496184495151611',
-      paymentMethod: 'Direct Bank transfer',
-      issueDescription: 'Bank Transfer Payment pending Awaiting confirmation',
-      amount: '500.00',
-      date: '30/10/2024',
-      status: 'In review',
-      statusColor: '#E0E0E0',
-    },
-    {
-      id: '0129MSHARSANI',
-      paymentMethod: 'credit card',
-      issueDescription: 'Payment failed Technical error',
-      amount: '590.00',
-      date: '12/10/2024',
-      status: 'Declined',
-      statusColor: '#FFCDD2',
-    },
-    {
-      id: '961344951561',
-      paymentMethod: 'credit card',
-      issueDescription: 'Payment declined Insufficient funds',
-      amount: '550.00',
-      date: '12/10/2024',
-      status: 'Resolved',
-      statusColor: '#C8E6C9',
-    },
-  ];
+  // Load failed transactions from API
+  const loadFailedTransactions = useCallback(async () => {
+    try {
+      setLoadingTransactions(true);
+      console.log('🚀 Loading failed transactions...');
+      
+      const response = await bankTransactionService.getFailedTransactions();
+      
+      if (response && response.content) {
+        const allTransactions = response.content;
+        console.log('✅ All transactions loaded:', allTransactions);
+        
+        // Filter only ECHEC (failed) transactions
+        const failedTransactionsOnly = allTransactions.filter(transaction => 
+          transaction.status === 'ECHEC'
+        );
+        
+        console.log('🔍 Filtered ECHEC transactions:', failedTransactionsOnly);
+        
+        // Transform API data to match PaymentIssueCard format
+        const transformedTransactions = failedTransactionsOnly.map(transaction => ({
+          id: transaction.idTransaction?.toString() || 'unknown',
+          paymentMethod: getPaymentMethodLabel(transaction.bankAccount?.modePayment),
+          issueDescription: transaction.issue || 'Payment failed - Technical error',
+          amount: transaction.montant ? transaction.montant.toFixed(2) : '0.00',
+          date: formatDate(transaction.date),
+          status: getStatusLabel(transaction.status),
+          statusColor: getStatusColor(transaction.status),
+          bankAccount: transaction.bankAccount,
+          // Keep original data for compatibility
+          idTransaction: transaction.idTransaction,
+          montant: transaction.montant
+        }));
+        
+        setFailedTransactions(transformedTransactions);
+      } else {
+        console.log('⚠️ No transactions found or invalid response format');
+        setFailedTransactions([]);
+      }
+    } catch (error) {
+      console.error('❌ Error loading failed transactions:', error);
+      const errorMsg = handleApiError(error);
+      setErrorMessage(errorMsg);
+      setShowErrorAlert(true);
+      setFailedTransactions([]);
+    } finally {
+      setLoadingTransactions(false);
+    }
+  }, []);
+
+  // Helper function to get payment method label
+  const getPaymentMethodLabel = (modePayment) => {
+    const labels = {
+      'D17': 'Direct Bank Transfer',
+      'CARTE_CREDIT': 'Credit Card',
+      'WESTERN': 'Western Union'
+    };
+    return labels[modePayment] || modePayment;
+  };
+
+  // Helper function to get status label
+  const getStatusLabel = (status) => {
+    const labels = {
+      'ECHEC': 'Failed',
+      'EN_ATTENTE': 'Pending',
+      'REUSSI': 'Success'
+    };
+    return labels[status] || status;
+  };
+
+  // Helper function to get status color
+  const getStatusColor = (status) => {
+    const colors = {
+      'ECHEC': '#FFCDD2', // Light red
+      'EN_ATTENTE': '#E0E0E0', // Light gray
+      'REUSSI': '#C8E6C9' // Light green
+    };
+    return colors[status] || '#E0E0E0';
+  };
+
+  // Helper function to format date - keep original format from API
+  const formatDate = (dateString) => {
+    if (!dateString) return 'N/A';
+    return dateString; // Keep the original format from API (YYYY-MM-DD)
+  };
 
   // Load rejected designs from API
   const loadRejectedDesigns = useCallback(async (page = 0, refresh = false) => {
@@ -123,35 +182,36 @@ const PolicyCenterScreen = ({ navigation, userType = 'designer' }) => {
     }
   }, [loadingMore, hasMorePages, currentPage, activeTab, loadRejectedDesigns]);
 
-  // Refresh designs
+  // Refresh data based on active tab
   const onRefresh = useCallback(() => {
     if (activeTab === 'rejectedDesigns') {
       loadRejectedDesigns(0, true);
+    } else if (activeTab === 'paymentIssues') {
+      setRefreshing(true);
+      loadFailedTransactions().finally(() => {
+        setRefreshing(false);
+      });
     }
-  }, [activeTab, loadRejectedDesigns]);
+  }, [activeTab, loadRejectedDesigns, loadFailedTransactions]);
 
-  // Load rejected designs when tab changes
+  // Load data when tab changes
   useEffect(() => {
     if (activeTab === 'rejectedDesigns' && rejectedDesigns.length === 0) {
       loadRejectedDesigns(0);
+    } else if (activeTab === 'paymentIssues' && failedTransactions.length === 0) {
+      loadFailedTransactions();
     }
-  }, [activeTab, rejectedDesigns.length, loadRejectedDesigns]);
+  }, [activeTab, rejectedDesigns.length, failedTransactions.length, loadRejectedDesigns, loadFailedTransactions]);
 
   const handleBack = () => {
     navigation.goBack();
   };
 
   const handleTabChange = (tab) => {
+    console.log('🔄 Tab changed to:', tab);
     setActiveTab(tab);
   };
 
-  const handleViewDetails = (issueId) => {
-    Alert.alert(
-      'View Details',
-      `Viewing details for issue: ${issueId}`,
-      [{ text: 'OK' }]
-    );
-  };
 
   const handleLearnMore = () => {
     Alert.alert(
@@ -234,15 +294,31 @@ const PolicyCenterScreen = ({ navigation, userType = 'designer' }) => {
         <Text style={styles.sectionTitle}>{currentConfig.paymentIssuesTitle}</Text>
       </View>
 
-      {paymentIssues.map((issue) => (
+      {loadingTransactions ? (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={COLORS.PRIMARY} />
+          <Text style={styles.loadingText}>Loading payment issues...</Text>
+        </View>
+      ) : failedTransactions.length > 0 ? (
+        failedTransactions.map((issue) => (
         <PaymentIssueCard
           key={issue.id}
           issue={issue}
-          onViewDetails={handleViewDetails}
-        />
-      ))}
+          />
+        ))
+      ) : (
+        <View style={styles.emptyState}>
+          <MaterialIcons name="payment" size={80} color={COLORS.TEXT_LIGHT} />
+          <Text style={styles.emptyStateTitle}>No Payment Issues</Text>
+          <Text style={styles.emptyStateText}>
+            You don't have any failed payment transactions at the moment.
+          </Text>
+        </View>
+      )}
     </View>
   );
+
+
 
   const renderLoadingFooter = () => {
     if (!loadingMore) return null;
@@ -328,11 +404,22 @@ const PolicyCenterScreen = ({ navigation, userType = 'designer' }) => {
     }
   };
 
-  // If showing payment issues, render with regular View structure
+  // If showing payment issues, render with ScrollView and refresh control
   if (activeTab === 'paymentIssues') {
     return (
       <SafeAreaView style={styles.container}>
-        <View style={styles.mainContainer}>
+        <ScrollView
+          style={styles.mainContainer}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              colors={[COLORS.PRIMARY]}
+              tintColor={COLORS.PRIMARY}
+            />
+          }
+          showsVerticalScrollIndicator={false}
+        >
           {/* Header */}
           {renderHeader()}
 
@@ -341,7 +428,7 @@ const PolicyCenterScreen = ({ navigation, userType = 'designer' }) => {
 
           {/* Content */}
           {renderMainContent()}
-        </View>
+        </ScrollView>
 
         {/* Error Alert */}
         <ErrorAlert
