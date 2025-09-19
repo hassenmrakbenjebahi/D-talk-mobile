@@ -107,7 +107,7 @@ const CategoryScreen = ({ navigation, route }) => {
 
   const filters = [
     { id: 'all', label: 'All Designs' },
-    { id: 'APPROVED', label: 'Active' },
+    { id: 'ACCEPTED', label: 'Active' },
     { id: 'ON_HOLD', label: 'On Hold' },
   ];
 

@@ -32,6 +32,7 @@ const AddFashionDesignScreen = ({ navigation }) => {
   const [showSuccessAlert, setShowSuccessAlert] = useState(false);
   const [showErrorAlert, setShowErrorAlert] = useState(false);
   const [alertMessage, setAlertMessage] = useState('');
+  const [isFormSubmission, setIsFormSubmission] = useState(false);
 
   // Form state
   const [formData, setFormData] = useState({
@@ -266,6 +267,7 @@ const AddFashionDesignScreen = ({ navigation }) => {
         }
         
         setAlertMessage(`${fileType.toUpperCase()} file selected: ${fileName}`);
+        setIsFormSubmission(false); // This is not a form submission
         setShowSuccessAlert(true);
       }
     } catch (error) {
@@ -362,6 +364,7 @@ const AddFashionDesignScreen = ({ navigation }) => {
       const response = await folderStyleService.createFolderStyle(submissionData);
       
       setAlertMessage('Your fashion design has been submitted successfully and is pending admin approval.');
+      setIsFormSubmission(true); // This is a form submission
       setShowSuccessAlert(true);
       
     } catch (error) {
@@ -917,7 +920,10 @@ const AddFashionDesignScreen = ({ navigation }) => {
         message={alertMessage}
         onClose={() => {
           setShowSuccessAlert(false);
-          navigation.goBack();
+          // Only navigate back if it's a form submission, not for file uploads
+          if (isFormSubmission) {
+            navigation.goBack();
+          }
         }}
         autoClose={true}
         autoCloseDelay={3000}

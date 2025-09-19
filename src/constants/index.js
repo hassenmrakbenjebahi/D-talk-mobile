@@ -48,7 +48,7 @@ const isIOSSimulator = () => {
 // API Configuration
 export const API_CONFIG = {
   // Use the working IP address for all platforms
-  BASE_URL: 'http://192.168.178.88:8089/api/v1',
+  BASE_URL: 'http://172.20.10.4:8089/api/v1',
 
   // No timeout - let requests take as long as needed for slow connections
   HEADERS: {

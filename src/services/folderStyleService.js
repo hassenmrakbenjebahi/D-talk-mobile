@@ -474,6 +474,23 @@ class FolderStyleService extends BaseApiService {
       throw error;
     }
   }
+
+  /**
+   * Get rejected folder styles for fashion designer
+   * @returns {Promise<Object>} The rejected folder styles with pagination
+   */
+  async getRejectedFolderStyles() {
+    try {
+      console.log('📁 Fetching rejected folder styles...');
+      const response = await this.get('/folder-style/folders-rejected');
+      console.log('✅ Rejected folder styles received:', response);
+      return response;
+    } catch (error) {
+      console.error('❌ Error fetching rejected folder styles:', error);
+      throw error;
+    }
+  }
+
 }
 
 // Create and export a singleton instance

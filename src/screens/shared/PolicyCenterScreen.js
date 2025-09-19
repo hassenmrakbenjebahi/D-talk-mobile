@@ -16,10 +16,13 @@ import { COLORS } from '../../constants';
 import { PaymentIssueCard, RejectedDesignCard } from '../../components';
 import { designService } from '../../services/designService';
 import { bankTransactionService } from '../../services/bankTransactionService';
+import { folderStyleService } from '../../services/folderStyleService';
 import { handleApiError } from '../../utils';
 import { ErrorAlert, SuccessAlert } from '../../components';
+import { useUser } from '../../context/UserContext';
 
 const PolicyCenterScreen = ({ navigation }) => {
+  const { user } = useUser();
   const [activeTab, setActiveTab] = useState('paymentIssues');
   const [rejectedDesigns, setRejectedDesigns] = useState([]);
   const [failedTransactions, setFailedTransactions] = useState([]);
@@ -34,6 +37,13 @@ const PolicyCenterScreen = ({ navigation }) => {
   const [successMessage, setSuccessMessage] = useState('');
   const [deletingDesignId, setDeletingDesignId] = useState(null);
   const [loadingTransactions, setLoadingTransactions] = useState(false);
+
+  // Check if user is a fashion designer
+  const isFashionDesigner = user?.role === 'FASHIONDESIGNER';
+  
+  // Debug logging
+  console.log('👤 User role:', user?.role);
+  console.log('👤 Is fashion designer:', isFashionDesigner);
 
   // Configuration
   const currentConfig = {
@@ -129,9 +139,56 @@ const PolicyCenterScreen = ({ navigation }) => {
     return dateString; // Keep the original format from API (YYYY-MM-DD)
   };
 
-  // Load rejected designs from API
+  // Load rejected folder styles for fashion designers
+  const loadRejectedFolderStyles = useCallback(async () => {
+    try {
+      setLoading(true);
+      console.log('🚀 Loading rejected folder styles for fashion designer...');
+      console.log('👤 User role in loadRejectedFolderStyles:', user?.role);
+      
+      const response = await folderStyleService.getRejectedFolderStyles();
+      
+      if (response && response.content && Array.isArray(response.content)) {
+        console.log('✅ Rejected folder styles loaded:', response.content);
+        
+        // Transform API data to match RejectedDesignCard format
+        const transformedFolders = response.content.map(folder => {
+          const variation = folder.variations?.[0]; // Get first variation for front image
+          
+          return {
+            idDesign: folder.idFolder,
+            name: folder.title,
+            imagePath: variation?.front_view, // Front view image
+            rejection_reason: folder.rejection_reason,
+            creationDate: folder.creationDate,
+            status: folder.status,
+            // Keep original data for compatibility
+            originalData: folder
+          };
+        });
+        
+        setRejectedDesigns(transformedFolders);
+      } else {
+        console.log('⚠️ No rejected folder styles found or invalid response format');
+        setRejectedDesigns([]);
+      }
+    } catch (error) {
+      console.error('❌ Error loading rejected folder styles:', error);
+      const errorMsg = handleApiError(error);
+      setErrorMessage(errorMsg);
+      setShowErrorAlert(true);
+      setRejectedDesigns([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  // Load rejected designs from API (for regular designers)
   const loadRejectedDesigns = useCallback(async (page = 0, refresh = false) => {
     try {
+      console.log('🚀 Loading rejected designs for regular designer...');
+      console.log('👤 User role in loadRejectedDesigns:', user?.role);
+      
       if (refresh) {
         setRefreshing(true);
       } else if (page === 0) {
@@ -168,30 +225,52 @@ const PolicyCenterScreen = ({ navigation }) => {
   // Load more designs
   const loadMoreDesigns = useCallback(() => {
     if (!loadingMore && hasMorePages && activeTab === 'rejectedDesigns') {
-      loadRejectedDesigns(currentPage + 1);
+      if (isFashionDesigner) {
+        // Fashion designers don't have pagination for folder styles
+        console.log('📁 Fashion designers don\'t support pagination for folder styles');
+        return;
+      } else {
+        loadRejectedDesigns(currentPage + 1);
+      }
     }
-  }, [loadingMore, hasMorePages, currentPage, activeTab, loadRejectedDesigns]);
+  }, [loadingMore, hasMorePages, currentPage, activeTab, isFashionDesigner, loadRejectedDesigns]);
 
   // Refresh data based on active tab
   const onRefresh = useCallback(() => {
+    console.log('🔄 onRefresh called - activeTab:', activeTab, 'isFashionDesigner:', isFashionDesigner);
+    
     if (activeTab === 'rejectedDesigns') {
-      loadRejectedDesigns(0, true);
+      if (isFashionDesigner) {
+        console.log('📁 Refreshing folder styles for fashion designer');
+        loadRejectedFolderStyles();
+      } else {
+        console.log('🎨 Refreshing designs for regular designer');
+        loadRejectedDesigns(0, true);
+      }
     } else if (activeTab === 'paymentIssues') {
       setRefreshing(true);
       loadFailedTransactions().finally(() => {
         setRefreshing(false);
       });
     }
-  }, [activeTab, loadRejectedDesigns, loadFailedTransactions]);
+  }, [activeTab, isFashionDesigner, loadRejectedDesigns, loadRejectedFolderStyles, loadFailedTransactions]);
 
   // Load data when tab changes
   useEffect(() => {
+    console.log('🔄 useEffect triggered - activeTab:', activeTab, 'isFashionDesigner:', isFashionDesigner, 'rejectedDesigns.length:', rejectedDesigns.length);
+    
     if (activeTab === 'rejectedDesigns' && rejectedDesigns.length === 0) {
-      loadRejectedDesigns(0);
+      if (isFashionDesigner) {
+        console.log('📁 Calling loadRejectedFolderStyles for fashion designer');
+        loadRejectedFolderStyles();
+      } else {
+        console.log('🎨 Calling loadRejectedDesigns for regular designer');
+        loadRejectedDesigns(0);
+      }
     } else if (activeTab === 'paymentIssues' && failedTransactions.length === 0) {
       loadFailedTransactions();
     }
-  }, [activeTab, rejectedDesigns.length, failedTransactions.length, loadRejectedDesigns, loadFailedTransactions]);
+  }, [activeTab, isFashionDesigner, rejectedDesigns.length, failedTransactions.length, loadRejectedDesigns, loadRejectedFolderStyles, loadFailedTransactions]);
 
   const handleBack = () => {
     navigation.goBack();
@@ -204,11 +283,17 @@ const PolicyCenterScreen = ({ navigation }) => {
 
 
   const handleLearnMore = () => {
-    Alert.alert(
-      'Learn More',
-      'Learn more about our policy guidelines and why designs might be rejected.',
-      [{ text: 'OK' }]
-    );
+    if (isFashionDesigner) {
+      // For fashion designers, navigate to guidelines screen
+      navigation.navigate('FashionDesignGuidelines');
+    } else {
+      // For regular designers, show alert
+      Alert.alert(
+        'Learn More',
+        'Learn more about our policy guidelines and why designs might be rejected.',
+        [{ text: 'OK' }]
+      );
+    }
   };
 
   const handleDeleteDesign = (designId) => {
@@ -227,9 +312,15 @@ const PolicyCenterScreen = ({ navigation }) => {
       setDeletingDesignId(designId);
       
       console.log('🗑️ Deleting rejected design with ID:', designId);
-      const response = await designService.deleteDesign(designId);
       
-      console.log('✅ Rejected design deleted successfully:', response);
+      // Use appropriate service based on user type
+      if (isFashionDesigner) {
+        await folderStyleService.deleteFolderStyle(designId);
+      } else {
+        await designService.deleteDesign(designId);
+      }
+      
+      console.log('✅ Rejected design deleted successfully');
       
       // Remove the design from the rejected designs list
       setRejectedDesigns(prev => prev.filter(design => design.idDesign !== designId));

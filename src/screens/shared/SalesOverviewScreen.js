@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useMemo, useEffect } from 'react';
+import React, { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -37,6 +37,7 @@ const SalesOverviewScreen = ({ navigation }) => {
   const [showErrorAlert, setShowErrorAlert] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [imageUrls, setImageUrls] = useState({});
+  const loadedImagesRef = useRef(new Set());
   
   // Configuration
   const currentConfig = {
@@ -80,6 +81,7 @@ const SalesOverviewScreen = ({ navigation }) => {
 
       console.log('🔍 Loading overview data:', { page, startDate, endDate, isDateFilterActive });
       
+      // Backend handles user role detection automatically via JWT token
       const response = await designService.getDesignsOverview(page, 10, startDate, endDate);
       
       if (response && response.content) {
@@ -111,18 +113,19 @@ const SalesOverviewScreen = ({ navigation }) => {
   // Load image URLs for overview data
   const loadImageUrls = useCallback(async (data) => {
     for (const item of data) {
-      if (item.imagePath && !imageUrls[item.designName]) {
+      if (item.imagePath && !loadedImagesRef.current.has(item.designName)) {
         try {
           const url = await imageService.getImageUrl(item.imagePath);
           if (url) {
             setImageUrls(prev => ({ ...prev, [item.designName]: url }));
+            loadedImagesRef.current.add(item.designName);
           }
         } catch (error) {
           console.error(`Error loading image for ${item.designName}:`, error);
         }
       }
     }
-  }, [imageUrls]);
+  }, []); // No dependencies needed since we use ref
 
   // Load more data
   const loadMoreData = useCallback(() => {
