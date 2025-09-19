@@ -11,7 +11,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { COLORS } from '../constants';
 import { notificationService } from '../services/notificationService';
 
-const NotificationIcon = ({ navigation, userType = 'designer' }) => {
+const NotificationIcon = ({ navigation }) => {
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(true);
 
@@ -42,8 +42,7 @@ const NotificationIcon = ({ navigation, userType = 'designer' }) => {
   );
 
   const handleNotificationPress = () => {
-    const screenName = userType === 'fashionDesigner' ? 'FashionDesignerNotification' : 'Notification';
-    navigation.navigate(screenName);
+    navigation.navigate('Notification');
   };
 
   return (

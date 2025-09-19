@@ -6,7 +6,7 @@ import { COLORS } from '../constants';
 const ProductCard = ({ 
   product, 
   onPress, 
-  onOptionsPress,
+  onDeletePress,
   showStatus = false,
   getStatusColor,
   getStatusText
@@ -27,9 +27,9 @@ const ProductCard = ({
     }
   };
 
-  const handleOptionsPress = () => {
-    if (onOptionsPress) {
-      onOptionsPress(product);
+  const handleDeletePress = () => {
+    if (onDeletePress) {
+      onDeletePress(product);
     }
   };
 
@@ -43,10 +43,10 @@ const ProductCard = ({
           resizeMode="contain"
         />
         <TouchableOpacity 
-          style={styles.optionsButton}
-          onPress={handleOptionsPress}
+          style={styles.deleteButton}
+          onPress={handleDeletePress}
         >
-          <MaterialIcons name="more-vert" size={20} color="#666" />
+          <MaterialIcons name="delete" size={20} color="#666" />
         </TouchableOpacity>
       </View>
 
@@ -116,7 +116,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     resizeMode: 'contain',
   },
-  optionsButton: {
+  deleteButton: {
     position: 'absolute',
     top: 8,
     right: 8,

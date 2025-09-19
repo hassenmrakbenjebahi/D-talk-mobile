@@ -2,7 +2,7 @@ import React from 'react';
 import WithdrawScreen from '../shared/WithdrawScreen';
 
 const WithdrawScreenWrapper = ({ navigation, route }) => {
-  return <WithdrawScreen navigation={navigation} route={route} userType="designer" />;
+  return <WithdrawScreen navigation={navigation} route={route} />;
 };
 
 export default WithdrawScreenWrapper; 

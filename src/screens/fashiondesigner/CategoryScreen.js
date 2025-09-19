@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -8,135 +8,304 @@ import {
   FlatList,
   SafeAreaView,
   Modal,
+  ActivityIndicator,
+  RefreshControl,
+  Alert,
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import ProductCard from '../../components/ProductCard';
 import FashionDesignerSideMenu from '../../components/FashionDesignerSideMenu';
 import { COLORS } from '../../constants';
+import { folderStyleService } from '../../services';
+import { imageService } from '../../services/imageService';
+import { SuccessAlert, ErrorAlert } from '../../components';
+
+// Custom hook to handle image URL generation
+const useImageUrls = (folders) => {
+  const [imageUrls, setImageUrls] = useState({});
+  const [loadingImages, setLoadingImages] = useState(new Set());
+  const [processedFolders, setProcessedFolders] = useState(new Set());
+
+  const loadImageUrl = useCallback(async (folderId, imagePath) => {
+    if (!imagePath || imageUrls[folderId] || loadingImages.has(folderId)) {
+      return;
+    }
+
+    setLoadingImages(prev => new Set(prev).add(folderId));
+
+    try {
+      const url = await imageService.getImageUrl(imagePath);
+      if (url) {
+        setImageUrls(prev => ({ ...prev, [folderId]: url }));
+      }
+    } catch (error) {
+      console.error(`Error loading image for folder ${folderId}:`, error);
+    } finally {
+      setLoadingImages(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(folderId);
+        return newSet;
+      });
+    }
+  }, []);
+
+  // Load image URLs for new folders
+  useEffect(() => {
+    const newFolders = folders.filter(folder => 
+      folder.imagePath && 
+      !processedFolders.has(folder.id) &&
+      !imageUrls[folder.id] && 
+      !loadingImages.has(folder.id)
+    );
+
+    if (newFolders.length > 0) {
+      // Mark these folders as processed
+      setProcessedFolders(prev => {
+        const newSet = new Set(prev);
+        newFolders.forEach(folder => newSet.add(folder.id));
+        return newSet;
+      });
+
+      // Load images for new folders
+      newFolders.forEach(folder => {
+        loadImageUrl(folder.id, folder.imagePath);
+      });
+    }
+  }, [folders, loadImageUrl, imageUrls, loadingImages, processedFolders]);
+
+  return { imageUrls, loadingImages };
+};
 
 const CategoryScreen = ({ navigation, route }) => {
   const [isMenuVisible, setIsMenuVisible] = useState(false);
   const [selectedFilter, setSelectedFilter] = useState('all');
   const [activeScreen] = useState('category');
+  const [folders, setFolders] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [error, setError] = useState(null);
+  
+  // Alert state
+  const [showSuccessAlert, setShowSuccessAlert] = useState(false);
+  const [successMessage, setSuccessMessage] = useState('');
+  const [showErrorAlert, setShowErrorAlert] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
 
   // Get category from route params
   const category = route?.params?.category || 'Men';
+  
+  // Map display category names to backend enum values
+  const getCategoryEnumValue = (displayName) => {
+    const mapping = {
+      'Men': 'MEN',
+      'Women': 'WOMEN', 
+      'Uni-Sex': 'UNI_SEX',
+      'Kids': 'KID'
+    };
+    return mapping[displayName] || displayName;
+  };
 
   const filters = [
     { id: 'all', label: 'All Designs' },
-    { id: 'active', label: 'Active' },
-    { id: 'pending', label: 'Pending' },
-    { id: 'rejected', label: 'Rejected' },
+    { id: 'APPROVED', label: 'Active' },
+    { id: 'ON_HOLD', label: 'On Hold' },
   ];
 
-  // Sample products data - in the future this will come from API
-  const products = [
-    {
-      id: '1',
-      name: 'Basic Tshirt',
-      price: '90.00',
-      image: require('../../../assets/images/styles/t1.jpg'),
-      colors: ['#B8C5D6', '#8B7355', '#9CAF88', '#E8B4B8', '#F4E4C1'],
-      timestamp: '1 day ago',
-      category: category,
-      status: 'active',
-    },
-    {
-      id: '2',
-      name: 'Basic Shirt',
-      price: '50.00',
-      image: require('../../../assets/images/styles/t1.jpg'),
-      colors: ['#F4E4C1', '#B8C5D6', '#9CAF88'],
-      timestamp: '2 days ago',
-      category: category,
-      status: 'active',
-    },
-    {
-      id: '3',
-      name: 'Casual Hoodie',
-      price: '85.00',
-      image: require('../../../assets/images/styles/t1.jpg'),
-      colors: ['#9CAF88', '#B8C5D6', '#E8B4B8', '#F4E4C1', '#4A4A4A'],
-      timestamp: '3 days ago',
-      category: category,
-      status: 'pending',
-    },
-    {
-      id: '4',
-      name: 'Denim Jacket',
-      price: '120.00',
-      image: require('../../../assets/images/styles/t1.jpg'),
-      colors: ['#4A4A4A', '#B8C5D6', '#9CAF88'],
-      timestamp: '1 week ago',
-      category: category,
-      status: 'rejected',
-    },
-    {
-      id: '5',
-      name: 'Summer Dress',
-      price: '95.00',
-      image: require('../../../assets/images/styles/t1.jpg'),
-      colors: ['#E8B4B8', '#F4E4C1', '#D8BFD8', '#B8C5D6'],
-      timestamp: '4 days ago',
-      category: category,
-      status: 'active',
-    },
-    {
-      id: '6',
-      name: 'Slim Fit Jeans',
-      price: '75.00',
-      image: require('../../../assets/images/styles/t1.jpg'),
-      colors: ['#4A4A4A', '#B8C5D6', '#9CAF88'],
-      timestamp: '5 days ago',
-      category: category,
-      status: 'active',
-    },
-  ];
+  // Transform API data to match ProductCard format
+  const transformFolderToProduct = (folder) => {
+    const variation = folder.variations?.[0]; // Get first variation
+    const colors = folder.variations?.map(v => v.colorCode) || ['#B8C5D6'];
+    
+    return {
+      id: folder.idFolder.toString(),
+      name: folder.title,
+      price: folder.price.toString(),
+      imagePath: variation?.front_view, // Store the image path for dynamic loading
+      image: require('../../../assets/images/styles/t1.jpg'), // Default image
+      colors: colors,
+      timestamp: formatDate(folder.creationDate),
+      category: folder.categoryFS,
+      status: folder.status,
+      description: folder.description,
+      collection: folder.collection,
+      rejection_reason: folder.rejection_reason,
+    };
+  };
 
-  const filteredProducts = products.filter(product => 
-    selectedFilter === 'all' ? true : product.status === selectedFilter
-  );
+  // Format date for display
+  const formatDate = (dateString) => {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric'
+    });
+  };
+
+  // Fetch folders from API
+  const fetchFolders = async () => {
+    try {
+      setIsLoading(true);
+      setError(null);
+      const response = await folderStyleService.getMyFolders();
+      
+      console.log('🔍 Full API Response:', JSON.stringify(response, null, 2));
+      
+      // Check different possible response structures
+      let foldersData = null;
+      
+      if (response?.data?.content) {
+        foldersData = response.data.content;
+        console.log('📁 Found data in response.data.content');
+      } else if (response?.content) {
+        foldersData = response.content;
+        console.log('📁 Found data in response.content');
+      } else if (Array.isArray(response)) {
+        foldersData = response;
+        console.log('📁 Found data as direct array');
+      } else if (response?.data && Array.isArray(response.data)) {
+        foldersData = response.data;
+        console.log('📁 Found data in response.data as array');
+      }
+      
+      if (foldersData && Array.isArray(foldersData)) {
+        console.log('📁 Raw folders data:', foldersData);
+        const transformedFolders = foldersData.map(transformFolderToProduct);
+        console.log('🔄 Transformed folders:', transformedFolders);
+        setFolders(transformedFolders);
+      } else {
+        console.log('❌ No valid array found in response');
+        console.log('Response structure:', Object.keys(response || {}));
+        setFolders([]);
+      }
+    } catch (error) {
+      console.error('Error fetching folders:', error);
+      setError('Failed to load folders. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Refresh data
+  const onRefresh = async () => {
+    setIsRefreshing(true);
+    await fetchFolders();
+    setIsRefreshing(false);
+  };
+
+  // Load data on component mount
+  useEffect(() => {
+    fetchFolders();
+  }, []);
+
+  // Filter products based on selected filter and category
+  const filteredProducts = folders.filter(product => {
+    const expectedCategoryEnum = getCategoryEnumValue(category);
+    const matchesCategory = product.category === expectedCategoryEnum;
+    const matchesFilter = selectedFilter === 'all' ? true : product.status === selectedFilter;
+    
+    // Filter out rejected folders from all filters (like MyDesignScreen)
+    const isNotRejected = product.status?.toLowerCase() !== 'rejected';
+    
+    console.log(`🔍 Filtering product: ${product.name}, category: ${product.category} (expected: ${expectedCategoryEnum}), status: ${product.status} (filter: ${selectedFilter})`);
+    return matchesCategory && matchesFilter && isNotRejected;
+  });
+
+  console.log(`📊 Total folders: ${folders.length}, Filtered: ${filteredProducts.length}, Category: ${category} (${getCategoryEnumValue(category)}), Filter: ${selectedFilter}`);
+
+  // Use the custom hook to handle image URLs
+  const { imageUrls, loadingImages } = useImageUrls(filteredProducts);
 
   const toggleMenu = () => {
     setIsMenuVisible(!isMenuVisible);
   };
 
   const handleProductPress = (product) => {
-    // Navigate to product detail screen
+    // Navigate to fashion design detail screen
     console.log('Product pressed:', product);
-    // navigation.navigate('ProductDetailScreen', { product });
+    navigation.navigate('FashionDesignDetail', { folderId: product.id });
   };
 
-  const handleOptionsPress = (product) => {
-    // Show product options (edit, delete, etc.)
-    console.log('Options pressed for:', product);
+  const handleDeletePress = (product) => {
+    console.log('🗑️ Delete pressed for product:', product);
+    
+    // Show confirmation dialog
+    Alert.alert(
+      'Delete Design',
+      `Are you sure you want to delete "${product.name}"? This action cannot be undone.`,
+      [
+        {
+          text: 'Cancel',
+          style: 'cancel',
+        },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => confirmDelete(product),
+        },
+      ]
+    );
   };
 
-  const renderProductCard = ({ item }) => (
-    <View style={styles.cardContainer}>
-              <ProductCard
-          product={item}
+  const confirmDelete = async (product) => {
+    try {
+      console.log('🗑️ Confirming deletion for product:', product.id);
+      
+      // Call delete API with correct endpoint
+      await folderStyleService.deleteFolderStyle(product.id);
+      
+      // Remove from local state
+      setFolders(prevFolders => prevFolders.filter(folder => folder.id !== product.id));
+      
+      console.log('✅ Product deleted successfully');
+      setSuccessMessage('Design deleted successfully!');
+      setShowSuccessAlert(true);
+    } catch (error) {
+      console.error('❌ Error deleting product:', error);
+      setErrorMessage('Failed to delete design. Please try again.');
+      setShowErrorAlert(true);
+    }
+  };
+
+  const renderProductCard = ({ item }) => {
+    const imageUrl = imageUrls[item.id];
+    const isImageLoading = loadingImages.has(item.id);
+    
+    // Create product with dynamic image
+    const productWithImage = {
+      ...item,
+      image: imageUrl ? { uri: imageUrl } : item.image
+    };
+
+    return (
+      <View style={styles.cardContainer}>
+        <ProductCard
+          product={productWithImage}
           onPress={handleProductPress}
-          onOptionsPress={handleOptionsPress}
+          onDeletePress={handleDeletePress}
           showStatus={false}
         />
-    </View>
-  );
+      </View>
+    );
+  };
 
   return (
     <SafeAreaView style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={toggleMenu} style={styles.menuButton}>
-          <MaterialIcons name="menu" size={24} color="#333" />
+        <TouchableOpacity 
+          style={styles.backButton}
+          onPress={() => navigation.goBack()}
+        >
+          <MaterialIcons name="arrow-back" size={24} color="#333" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>{category}'s Collection</Text>
         <TouchableOpacity 
           style={styles.addButton}
           onPress={() => navigation.navigate('AddFashionDesign')}
         >
-          <MaterialIcons name="add" size={24} color="#fff" />
-          <Text style={styles.addButtonText}>Upload New</Text>
+          <MaterialIcons name="add" size={20} color="#fff" />
+          <Text style={styles.addButtonText}>Add Design</Text>
         </TouchableOpacity>
       </View>
 
@@ -145,7 +314,7 @@ const CategoryScreen = ({ navigation, route }) => {
         <ScrollView 
           horizontal 
           showsHorizontalScrollIndicator={false}
-          style={styles.filtersContainer}
+          contentContainerStyle={styles.filtersContainer}
         >
           {filters.map((filter) => (
             <TouchableOpacity
@@ -168,14 +337,49 @@ const CategoryScreen = ({ navigation, route }) => {
       </View>
 
       {/* Products Grid */}
-      <FlatList
-        data={filteredProducts}
-        renderItem={renderProductCard}
-        keyExtractor={(item) => item.id}
-        numColumns={2}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.productsGrid}
-      />
+      {isLoading ? (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={COLORS.PRIMARY} />
+          <Text style={styles.loadingText}>Loading folders...</Text>
+        </View>
+      ) : error ? (
+        <View style={styles.errorContainer}>
+          <MaterialIcons name="error-outline" size={48} color="#ff4444" />
+          <Text style={styles.errorText}>{error}</Text>
+          <TouchableOpacity style={styles.retryButton} onPress={fetchFolders}>
+            <Text style={styles.retryButtonText}>Retry</Text>
+          </TouchableOpacity>
+        </View>
+      ) : (
+        <FlatList
+          data={filteredProducts}
+          renderItem={renderProductCard}
+          keyExtractor={(item) => item.id}
+          numColumns={2}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.productsGrid}
+          refreshControl={
+            <RefreshControl
+              refreshing={isRefreshing}
+              onRefresh={onRefresh}
+              colors={[COLORS.PRIMARY]}
+              tintColor={COLORS.PRIMARY}
+            />
+          }
+          ListEmptyComponent={
+            <View style={styles.emptyContainer}>
+              <MaterialIcons name="design-services" size={80} color="#ddd" />
+              <Text style={styles.emptyText}>No Designs Found</Text>
+              <Text style={styles.emptySubtext}>
+                {selectedFilter === 'all' 
+                  ? `You haven't uploaded any ${category.toLowerCase()} designs yet.`
+                  : `No ${selectedFilter.toLowerCase()} ${category.toLowerCase()} designs found.`
+                }
+              </Text>
+            </View>
+          }
+        />
+      )}
 
       {/* Side Menu Modal */}
       <Modal
@@ -190,6 +394,22 @@ const CategoryScreen = ({ navigation, route }) => {
           onClose={toggleMenu}
         />
       </Modal>
+
+      {/* Success Alert */}
+      <SuccessAlert
+        visible={showSuccessAlert}
+        message={successMessage}
+        onClose={() => setShowSuccessAlert(false)}
+        autoClose={true}
+        autoCloseDelay={2000}
+      />
+
+      {/* Error Alert */}
+      <ErrorAlert
+        visible={showErrorAlert}
+        message={errorMessage}
+        onClose={() => setShowErrorAlert(false)}
+      />
     </SafeAreaView>
   );
 };
@@ -204,16 +424,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 20,
-    paddingVertical: 15,
+    paddingTop: 50,
+    paddingBottom: 16,
     backgroundColor: '#fff',
     borderBottomWidth: 1,
     borderBottomColor: '#e0e0e0',
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
   },
-  menuButton: {
-    padding: 5,
+  backButton: {
+    padding: 8,
+    borderRadius: 20,
   },
   headerTitle: {
-    fontSize: 20,
+    fontSize: 22,
     fontWeight: 'bold',
     color: '#333',
   },
@@ -222,42 +449,53 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: '#8B4513',
     paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
+    paddingVertical: 10,
+    borderRadius: 25,
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
   },
   addButtonText: {
     color: '#fff',
     fontWeight: '600',
-    marginLeft: 4,
+    marginLeft: 6,
+    fontSize: 14,
   },
   filtersSection: {
-    backgroundColor: COLORS.WHITE,
+    backgroundColor: '#fff',
+    paddingVertical: 16,
     borderBottomWidth: 1,
     borderBottomColor: '#e0e0e0',
-    zIndex: 1,
   },
   filtersContainer: {
     paddingHorizontal: 20,
-    paddingVertical: 10,
+    alignItems: 'center',
   },
   filterButton: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    marginRight: 8,
-    borderRadius: 16,
-    backgroundColor: '#f0f0f0',
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    marginRight: 16,
+    borderRadius: 25,
+    backgroundColor: '#f5f5f5',
     alignSelf: 'flex-start',
+    borderWidth: 1,
+    borderColor: '#e0e0e0',
+    minWidth: 100,
+    alignItems: 'center',
   },
   activeFilterButton: {
-    backgroundColor: COLORS.PRIMARY,
+    backgroundColor: '#8B4513',
+    borderColor: '#8B4513',
   },
   filterText: {
-    fontSize: 13,
+    fontSize: 15,
     color: '#666',
-    fontWeight: '500',
+    fontWeight: '600',
   },
   activeFilterText: {
-    color: COLORS.WHITE,
+    color: '#fff',
     fontWeight: '600',
   },
   cardContainer: {
@@ -265,9 +503,64 @@ const styles = StyleSheet.create({
     margin: 6,
   },
   productsGrid: {
-    paddingHorizontal: 12,
-    paddingTop: 8,
+    paddingHorizontal: 20,
+    paddingTop: 20,
     paddingBottom: 20,
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 40,
+  },
+  loadingText: {
+    marginTop: 10,
+    fontSize: 16,
+    color: '#666',
+  },
+  errorContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 40,
+    paddingHorizontal: 20,
+  },
+  errorText: {
+    marginTop: 10,
+    fontSize: 16,
+    color: '#ff4444',
+    textAlign: 'center',
+    marginBottom: 20,
+  },
+  retryButton: {
+    backgroundColor: COLORS.PRIMARY,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 8,
+  },
+  retryButtonText: {
+    color: '#fff',
+    fontWeight: '600',
+  },
+  emptyContainer: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 40,
+    paddingVertical: 40,
+    marginTop: 20,
+  },
+  emptyText: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#666',
+    marginTop: 20,
+    marginBottom: 12,
+  },
+  emptySubtext: {
+    fontSize: 15,
+    color: '#999',
+    textAlign: 'center',
+    lineHeight: 22,
   },
 });
 

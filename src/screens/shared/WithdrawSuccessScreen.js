@@ -10,21 +10,14 @@ import {
 import { MaterialIcons } from '@expo/vector-icons';
 import { COLORS } from '../../constants';
 
-const WithdrawSuccessScreen = ({ navigation, route, userType = 'designer' }) => {
+const WithdrawSuccessScreen = ({ navigation, route }) => {
   // Get withdrawal details from navigation params or use defaults
   const withdrawalDetails = route?.params?.withdrawalDetails || {};
 
-  // Configuration based on user type
-  const config = {
-    designer: {
-      earningScreen: 'Earning',
-    },
-    fashionDesigner: {
-      earningScreen: 'FashionDesignerEarning',
-    }
+  // Universal configuration
+  const currentConfig = {
+    earningScreen: 'Earning',
   };
-
-  const currentConfig = config[userType];
 
   // Format date for display
   const formatDate = (dateString) => {

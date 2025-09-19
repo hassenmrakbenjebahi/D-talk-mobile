@@ -19,7 +19,7 @@ import { designService } from '../../services/designService';
 import { imageService } from '../../services/imageService';
 import { handleApiError } from '../../utils';
 
-const SalesOverviewScreen = ({ navigation, userType = 'designer' }) => {
+const SalesOverviewScreen = ({ navigation }) => {
   // State Management
   const [showDateFilter, setShowDateFilter] = useState(false);
   const [firstDate, setFirstDate] = useState('01/01/2024');
@@ -38,33 +38,18 @@ const SalesOverviewScreen = ({ navigation, userType = 'designer' }) => {
   const [errorMessage, setErrorMessage] = useState('');
   const [imageUrls, setImageUrls] = useState({});
   
-  // Configuration based on user type
-  const config = {
-    designer: {
-      title: 'Sales Overview',
-      emptyStateTitle: 'No Sales Yet',
-      emptyStateDescription: 'Your sales data will appear here once your designs start selling.',
-      designImages: {
-        bold: require('../../../assets/images/designs/bold.png'),
-        elegant: require('../../../assets/images/designs/elegant.png'),
-        minimalist: require('../../../assets/images/designs/minimalist.png'),
-        vintage: require('../../../assets/images/designs/vintage.png'),
-      }
-    },
-    fashionDesigner: {
-      title: 'Sales Overview',
-      emptyStateTitle: 'No Sales Yet',
-      emptyStateDescription: 'Your sales data will appear here once your fashion designs start selling.',
-      designImages: {
-        bold: require('../../../assets/images/styles/t1.jpg'),
-        elegant: require('../../../assets/images/styles/t1.jpg'),
-        minimalist: require('../../../assets/images/styles/t1.jpg'),
-        vintage: require('../../../assets/images/styles/t1.jpg'),
-      }
+  // Configuration
+  const currentConfig = {
+    title: 'Sales Overview',
+    emptyStateTitle: 'No Sales Yet',
+    emptyStateDescription: 'Your sales data will appear here once your designs start selling.',
+    designImages: {
+      bold: require('../../../assets/images/designs/bold.png'),
+      elegant: require('../../../assets/images/designs/elegant.png'),
+      minimalist: require('../../../assets/images/designs/minimalist.png'),
+      vintage: require('../../../assets/images/designs/vintage.png'),
     }
   };
-
-  const currentConfig = config[userType];
   
   // Load overview data from API
   const loadOverviewData = useCallback(async (page = 0, refresh = false) => {

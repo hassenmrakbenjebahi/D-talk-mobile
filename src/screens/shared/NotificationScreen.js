@@ -38,7 +38,7 @@ const getNotificationType = (message, design) => {
   return 'default';
 };
 
-const NotificationScreen = ({ navigation, userType = 'designer' }) => {
+const NotificationScreen = ({ navigation }) => {
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);

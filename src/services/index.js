@@ -8,6 +8,7 @@ import { userService } from './userService';
 import { notificationService } from './notificationService';
 import { bankTransactionService } from './bankTransactionService';
 import { dashboardService } from './dashboardService';
+import { folderStyleService } from './folderStyleService';
 
 // Export individual services
 export { authService } from './authService';
@@ -19,6 +20,7 @@ export { userService } from './userService';
 export { notificationService } from './notificationService';
 export { bankTransactionService } from './bankTransactionService';
 export { dashboardService } from './dashboardService';
+export { folderStyleService } from './folderStyleService';
 
 // Export default object with all services
 export default {
@@ -31,4 +33,5 @@ export default {
   notification: notificationService,
   bankTransaction: bankTransactionService,
   dashboard: dashboardService,
+  folderStyle: folderStyleService,
 };

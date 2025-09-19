@@ -16,21 +16,14 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { COLORS } from '../../constants';
 import { bankTransactionService, earningService } from '../../services';
 
-const WithdrawScreen = ({ navigation, route, userType = 'designer' }) => {
+const WithdrawScreen = ({ navigation, route }) => {
   // Get parameters from EarningScreen
   const { currentEarnings, paymentThreshold = 100000, canWithdraw = true } = route?.params || {};
   
-  // Configuration based on user type
-  const config = {
-    designer: {
-      withdrawSuccessScreen: 'WithdrawSuccess',
-    },
-    fashionDesigner: {
-      withdrawSuccessScreen: 'FashionDesignerWithdrawSuccess',
-    }
+  // Universal configuration
+  const currentConfig = {
+    withdrawSuccessScreen: 'WithdrawSuccess',
   };
-
-  const currentConfig = config[userType];
   
   // State Management
   const [totalBalance, setTotalBalance] = useState(0);
@@ -64,7 +57,7 @@ const WithdrawScreen = ({ navigation, route, userType = 'designer' }) => {
   useEffect(() => {
     loadEarningsData();
     loadBankAccounts();
-  }, [userType]);
+  }, []);
 
   // Load earnings data from API
   const loadEarningsData = async () => {
@@ -72,7 +65,7 @@ const WithdrawScreen = ({ navigation, route, userType = 'designer' }) => {
       setLoadingEarnings(true);
       setEarningsError(null);
       
-      const response = await earningService.getSold(userType);
+      const response = await earningService.getSold();
       
       if (response && response.data !== undefined) {
         setTotalBalance(response.data);

@@ -20,7 +20,6 @@ import NotificationScreen from '../screens/designer/NotificationScreen';
 import SettingsScreen from '../screens/designer/SettingsScreen';
 
 // Fashion Designer Screens
-import FashionDesignerDashboardScreen from '../screens/fashiondesigner/FashionDesignerDashboardScreen';
 import CategoryScreen from '../screens/fashiondesigner/CategoryScreen';
 import FashionDesignerSalesOverviewScreen from '../screens/fashiondesigner/FashionDesignerSalesOverviewScreen';
 import FashionDesignerEarningScreen from '../screens/fashiondesigner/FashionDesignerEarningScreen';
@@ -31,6 +30,8 @@ import AddFashionDesignScreen from '../screens/fashiondesigner/AddFashionDesignS
 import FashionDesignGuidelinesScreen from '../screens/fashiondesigner/FashionDesignGuidelinesScreen';
 import FashionDesignerWithdrawScreen from '../screens/fashiondesigner/FashionDesignerWithdrawScreen';
 import FashionDesignerWithdrawSuccessScreen from '../screens/fashiondesigner/FashionDesignerWithdrawSuccessScreen';
+import FashionDesignDetailScreen from '../screens/fashiondesigner/FashionDesignDetailScreen';
+import EditFashionDesignScreen from '../screens/fashiondesigner/EditFashionDesignScreen';
 
 // Password Reset Flow Screens
 import ForgotPasswordScreen from '../screens/auth/ForgotPasswordScreen';
@@ -70,7 +71,7 @@ const AppNavigator = () => {
         <Stack.Screen name="Settings" component={SettingsScreen} />
         
         {/* Fashion Designer Screens */}
-        <Stack.Screen name="FashionDesignerDashboard" component={FashionDesignerDashboardScreen} />
+        <Stack.Screen name="FashionDesignerDashboard" component={DashboardDesignerScreen} />
         <Stack.Screen name="CategoryScreen" component={CategoryScreen} />
         <Stack.Screen name="FashionDesignerSalesOverview" component={FashionDesignerSalesOverviewScreen} />
         <Stack.Screen name="FashionDesignerEarning" component={FashionDesignerEarningScreen} />
@@ -81,6 +82,8 @@ const AppNavigator = () => {
         <Stack.Screen name="FashionDesignGuidelines" component={FashionDesignGuidelinesScreen} />
         <Stack.Screen name="FashionDesignerWithdraw" component={FashionDesignerWithdrawScreen} />
         <Stack.Screen name="FashionDesignerWithdrawSuccess" component={FashionDesignerWithdrawSuccessScreen} />
+        <Stack.Screen name="FashionDesignDetail" component={FashionDesignDetailScreen} />
+        <Stack.Screen name="EditFashionDesign" component={EditFashionDesignScreen} />
         
         {/* Password Reset Flow */}
         <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />

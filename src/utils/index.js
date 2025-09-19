@@ -33,15 +33,22 @@ export const testNetworkConnection = async () => {
 
 // API Response Handler
 export const handleApiResponse = (response) => {
-  // console.log('🔍 handleApiResponse received:', JSON.stringify(response, null, 2));
+  console.log('🔍 handleApiResponse received:', JSON.stringify(response, null, 2));
   
   // Handle both formats: { status: 'success' } and { httpStatus: 'OK' }
   if (response && (response.status === 'success' || response.httpStatus === 'OK')) {
     const result = response.data || response;
-    // console.log('🔍 handleApiResponse returning:', JSON.stringify(result, null, 2));
+    console.log('🔍 handleApiResponse returning:', JSON.stringify(result, null, 2));
     return result;
   }
-  throw new Error(response.message || 'API request failed');
+  
+  // If response exists but doesn't match expected format, return it anyway
+  if (response) {
+    console.log('🔍 handleApiResponse returning raw response:', JSON.stringify(response, null, 2));
+    return response;
+  }
+  
+  throw new Error(response?.message || 'API request failed');
 };
 
 // Error Handler
@@ -271,7 +278,18 @@ export const LIMITS = {
 // Role-based navigation utilities
 export const USER_ROLES = {
   DESIGNER: 'DESIGNER',
-  FASHION_DESIGNER: 'FASHION_DESIGNER',
+  FASHION_DESIGNER: 'FASHIONDESIGNER',
+};
+
+// Convert backend role to frontend user type
+export const getUserTypeFromRole = (role) => {
+  switch (role?.toUpperCase()) {
+    case USER_ROLES.FASHION_DESIGNER:
+      return 'fashionDesigner';
+    case USER_ROLES.DESIGNER:
+    default:
+      return 'designer';
+  }
 };
 
 export const getDashboardByRole = (role) => {

@@ -127,7 +127,7 @@ export const UserProvider = ({ children }) => {
     userRole: state.user?.role,
     userEmail: state.user?.email,
     isDesigner: state.user?.role === 'DESIGNER',
-    isFashionDesigner: state.user?.role === 'FASHION_DESIGNER',
+    isFashionDesigner: state.user?.role === 'FASHIONDESIGNER',
   };
 
   return (

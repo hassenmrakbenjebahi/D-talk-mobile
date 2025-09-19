@@ -18,7 +18,10 @@ import { userService, imageService } from '../../services';
 import { useUser } from '../../context';
 import { CustomDatePicker, SuccessAlert, ErrorAlert } from '../../components';
 
-const SettingsScreen = ({ navigation, userType = 'designer' }) => {
+const SettingsScreen = ({ navigation }) => {
+  // Get user context
+  const { updateUser, isFashionDesigner } = useUser();
+  
   // State Management
   const [activeTab, setActiveTab] = useState('personal');
   const [showPassword, setShowPassword] = useState(false);
@@ -36,24 +39,12 @@ const SettingsScreen = ({ navigation, userType = 'designer' }) => {
   const [alertMessage, setAlertMessage] = useState('');
   const [alertTitle, setAlertTitle] = useState('');
   
-  // Use User Context
-  const { userRole, isFashionDesigner, updateUser } = useUser();
-  
-  // Configuration based on user type
-  const config = {
-    designer: {
-      title: 'Setting',
-      professionalLabel: 'Portfolio link',
-      professionalPlaceholder: 'https://portfoliodesigner.com',
-    },
-    fashionDesigner: {
-      title: 'Setting',
-      professionalLabel: 'Portfolio link',
-      professionalPlaceholder: 'https://portfoliofashiondesigner.com',
-    }
+  // Settings configuration
+  const currentConfig = {
+    title: 'Setting',
+    professionalLabel: 'Portfolio link',
+    professionalPlaceholder: 'https://portfolio.com',
   };
-
-  const currentConfig = config[userType];
   
   // Alert helper functions
   const showSuccess = (title, message) => {
@@ -671,22 +662,22 @@ const SettingsScreen = ({ navigation, userType = 'designer' }) => {
         </Text>
       </TouchableOpacity>
       
-        {/* Only show professional info tab for designers, not fashion designers */}
-        {!isFashionDesigner && (
+      {/* Only show Professional Info tab for designers, not fashion designers */}
+      {!isFashionDesigner && (
         <TouchableOpacity 
-        style={[styles.tab, activeTab === 'professional' && styles.activeTab]}
-        onPress={() => handleTabChange('professional')}
-      >
-        <MaterialIcons 
-          name="work" 
-          size={16} 
-          color={activeTab === 'professional' ? COLORS.WHITE : COLORS.TEXT_SECONDARY} 
-        />
-        <Text style={[styles.tabText, activeTab === 'professional' && styles.activeTabText]}>
-          Professional Info
-        </Text>
-      </TouchableOpacity>
-        )}
+          style={[styles.tab, activeTab === 'professional' && styles.activeTab]}
+          onPress={() => handleTabChange('professional')}
+        >
+          <MaterialIcons 
+            name="work" 
+            size={16} 
+            color={activeTab === 'professional' ? COLORS.WHITE : COLORS.TEXT_SECONDARY} 
+          />
+          <Text style={[styles.tabText, activeTab === 'professional' && styles.activeTabText]}>
+            Professional Info
+          </Text>
+        </TouchableOpacity>
+      )}
     </ScrollView>
   );
   };
@@ -1051,7 +1042,7 @@ const SettingsScreen = ({ navigation, userType = 'designer' }) => {
       case 'contact':
         return renderContactInfo();
       case 'professional':
-        // If fashion designer somehow gets to professional tab, redirect to personal
+        // Redirect fashion designers to personal info if they somehow access professional tab
         if (isFashionDesigner) {
           setActiveTab('personal');
           return renderPersonalInfo();

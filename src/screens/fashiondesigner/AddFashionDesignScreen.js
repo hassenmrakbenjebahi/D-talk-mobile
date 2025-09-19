@@ -9,18 +9,29 @@ import {
   SafeAreaView,
   Modal,
   Image,
-  Alert,
+  ActivityIndicator,
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
 import FashionDesignerSideMenu from '../../components/FashionDesignerSideMenu';
+import SuccessAlert from '../../components/SuccessAlert';
+import ErrorAlert from '../../components/ErrorAlert';
 import { COLORS } from '../../constants';
+import { folderStyleService } from '../../services';
 
 const AddFashionDesignScreen = ({ navigation }) => {
   const [isMenuVisible, setIsMenuVisible] = useState(false);
   const [activeScreen] = useState('add-design');
   const [showCategoryDropdown, setShowCategoryDropdown] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [errors, setErrors] = useState({});
+  const [touched, setTouched] = useState({});
+  
+  // Alert states
+  const [showSuccessAlert, setShowSuccessAlert] = useState(false);
+  const [showErrorAlert, setShowErrorAlert] = useState(false);
+  const [alertMessage, setAlertMessage] = useState('');
 
   // Form state
   const [formData, setFormData] = useState({
@@ -40,6 +51,17 @@ const AddFashionDesignScreen = ({ navigation }) => {
   });
 
   const categories = ['Men', 'Women', 'Uni-Sex', 'Kids'];
+  
+  // Map display names to backend enum values
+  const getCategoryEnumValue = (displayName) => {
+    const mapping = {
+      'Men': 'MEN',
+      'Women': 'WOMEN', 
+      'Uni-Sex': 'UNI_SEX',
+      'Kids': 'KID'
+    };
+    return mapping[displayName] || displayName;
+  };
 
   // Care & Wash state
   const [careWash, setCareWash] = useState({
@@ -64,6 +86,106 @@ const AddFashionDesignScreen = ({ navigation }) => {
     setIsMenuVisible(!isMenuVisible);
   };
 
+  // Input validation functions
+  const validateField = (name, value) => {
+    switch (name) {
+      case 'category':
+        if (!value || value.trim() === '') return 'Category is required';
+        return '';
+      case 'collection':
+        if (!value || value.trim() === '') return 'Collection is required';
+        if (value.trim().length < 2) return 'Collection must be at least 2 characters';
+        if (value.trim().length > 50) return 'Collection must be less than 50 characters';
+        return '';
+      case 'title':
+        if (!value || value.trim() === '') return 'Title is required';
+        if (value.trim().length < 3) return 'Title must be at least 3 characters';
+        if (value.trim().length > 100) return 'Title must be less than 100 characters';
+        return '';
+      case 'description':
+        if (value && value.trim().length > 255) return 'Description must be less than 255 characters';
+        return '';
+      case 'unitPrice':
+        if (!value || value.trim() === '') return 'Price is required';
+        const price = parseFloat(value);
+        if (isNaN(price) || price <= 0) return 'Please enter a valid price greater than 0';
+        if (price > 999999) return 'Price must be less than 1,000,000 TND';
+        return '';
+      case 'composition':
+        if (!value || value.trim() === '') return 'Composition is required';
+        if (value.trim().length < 2) return 'Composition must be at least 2 characters';
+        return '';
+      case 'fabric':
+        if (!value || value.trim() === '') return 'Fabric is required';
+        if (value.trim().length < 2) return 'Fabric must be at least 2 characters';
+        return '';
+      case 'neckline':
+        if (!value || value.trim() === '') return 'Neckline is required';
+        if (value.trim().length < 2) return 'Neckline must be at least 2 characters';
+        return '';
+      case 'fitType':
+        if (!value || value.trim() === '') return 'Fit type is required';
+        if (value.trim().length < 2) return 'Fit type must be at least 2 characters';
+        return '';
+      case 'length':
+        if (!value || value.trim() === '') return 'Length is required';
+        if (value.trim().length < 2) return 'Length must be at least 2 characters';
+        return '';
+      case 'maxWashTemp':
+        if (!value || value.trim() === '') return 'Temperature is required';
+        const temp = parseInt(value);
+        if (isNaN(temp) || temp < 0 || temp > 100) return 'Please enter a valid temperature (0-100°C)';
+        return '';
+      case 'colorCode':
+        if (!value || value.trim() === '') return 'Color code is required';
+        const hexColorRegex = /^#([0-9A-Fa-f]{3}){1,2}$/;
+        if (!hexColorRegex.test(value)) return 'Please enter a valid hex color code (e.g., #ABC or #A1B2C3)';
+        return '';
+      case 'colorName':
+        if (!value || value.trim() === '') return 'Color name is required';
+        if (value.trim().length < 2) return 'Color name must be at least 2 characters';
+        return '';
+      default:
+        return '';
+    }
+  };
+
+  // Handle input changes with validation
+  const handleInputChange = (name, value) => {
+    setFormData(prev => ({ ...prev, [name]: value }));
+    
+    // Clear error when user starts typing
+    if (errors[name]) {
+      setErrors(prev => ({ ...prev, [name]: '' }));
+    }
+  };
+
+  // Handle input blur (mark as touched and validate)
+  const handleInputBlur = (name) => {
+    setTouched(prev => ({ ...prev, [name]: true }));
+    const error = validateField(name, formData[name]);
+    setErrors(prev => ({ ...prev, [name]: error }));
+  };
+
+  // Format price input
+  const formatPrice = (text) => {
+    // Remove all non-numeric characters except decimal point
+    const cleaned = text.replace(/[^0-9.]/g, '');
+    
+    // Ensure only one decimal point
+    const parts = cleaned.split('.');
+    if (parts.length > 2) {
+      return parts[0] + '.' + parts.slice(1).join('');
+    }
+    
+    // Limit to 2 decimal places
+    if (parts.length === 2 && parts[1].length > 2) {
+      return parts[0] + '.' + parts[1].substring(0, 2);
+    }
+    
+    return cleaned;
+  };
+
   const updateFormData = (field, value) => {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
@@ -77,7 +199,8 @@ const AddFashionDesignScreen = ({ navigation }) => {
       // Request permissions
       const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (status !== 'granted') {
-        Alert.alert('Permission needed', 'Please grant camera roll permissions to select images.');
+        setAlertMessage('Please grant camera roll permissions to select images.');
+        setShowErrorAlert(true);
         return;
       }
 
@@ -94,10 +217,16 @@ const AddFashionDesignScreen = ({ navigation }) => {
           ...prev,
           [imageType]: { uri: result.assets[0].uri }
         }));
+        
+        // Clear image error if exists
+        if (errors[`${imageType}Image`]) {
+          setErrors(prev => ({ ...prev, [`${imageType}Image`]: '' }));
+        }
       }
     } catch (error) {
       console.error('Error picking image:', error);
-      Alert.alert('Error', 'Failed to select image. Please try again.');
+      setAlertMessage('Failed to select image. Please try again.');
+      setShowErrorAlert(true);
     }
   };
 
@@ -124,26 +253,139 @@ const AddFashionDesignScreen = ({ navigation }) => {
         // Store file info
         if (fileType === '3d') {
           setFormData(prev => ({ ...prev, threeDFile: { name: fileName, uri: fileUri } }));
+          // Clear 3D file error if exists
+          if (errors.threeDFile) {
+            setErrors(prev => ({ ...prev, threeDFile: '' }));
+          }
         } else if (fileType === 'pdf') {
           setFormData(prev => ({ ...prev, pdfFile: { name: fileName, uri: fileUri } }));
+          // Clear PDF file error if exists
+          if (errors.pdfFile) {
+            setErrors(prev => ({ ...prev, pdfFile: '' }));
+          }
         }
         
-        Alert.alert('Success', `${fileType.toUpperCase()} file selected: ${fileName}`);
+        setAlertMessage(`${fileType.toUpperCase()} file selected: ${fileName}`);
+        setShowSuccessAlert(true);
       }
     } catch (error) {
       console.error('Error picking file:', error);
-      Alert.alert('Error', 'Failed to select file. Please try again.');
+      setAlertMessage('Failed to select file. Please try again.');
+      setShowErrorAlert(true);
     }
   };
 
-  const handleSubmit = () => {
-    // TODO: Submit form data
-    console.log('Submitting form:', { formData, careWash, images });
+  const validateForm = () => {
+    const newErrors = {};
+    
+    // Validate all form fields
+    const fieldsToValidate = [
+      'category', 'collection', 'title', 'description', 'unitPrice', 
+      'composition', 'fabric', 'neckline', 'fitType', 'length', 
+      'maxWashTemp', 'colorCode', 'colorName'
+    ];
+    
+    fieldsToValidate.forEach(field => {
+      newErrors[field] = validateField(field, formData[field]);
+    });
+    
+    // Validate required images
+    if (!images.frontView) {
+      newErrors.frontViewImage = 'Front view image is required';
+    }
+    if (!images.backView) {
+      newErrors.backViewImage = 'Back view image is required';
+    }
+    if (!images.leftView) {
+      newErrors.leftViewImage = 'Left view image is required';
+    }
+    if (!images.rightView) {
+      newErrors.rightViewImage = 'Right view image is required';
+    }
+    
+    // Validate required files
+    if (!formData.threeDFile) {
+      newErrors.threeDFile = '3D file is required';
+    }
+    if (!formData.pdfFile) {
+      newErrors.pdfFile = 'PDF file is required';
+    }
+    
+    setErrors(newErrors);
+    
+    // Mark all fields as touched
+    const allTouched = {};
+    fieldsToValidate.forEach(field => {
+      allTouched[field] = true;
+    });
+    allTouched.frontViewImage = true;
+    allTouched.backViewImage = true;
+    allTouched.leftViewImage = true;
+    allTouched.rightViewImage = true;
+    allTouched.threeDFile = true;
+    allTouched.pdfFile = true;
+    
+    setTouched(allTouched);
+    
+    // Check if there are any errors
+    return !Object.values(newErrors).some(error => error !== '');
+  };
+
+  const handleSubmit = async () => {
+    if (!validateForm()) {
+      return;
+    }
+    
+    setIsLoading(true);
+    
+    try {
+      // Prepare the data structure for the API
+      const submissionData = {
+        ...formData,
+        careWash,
+        variations: [{
+          frontView: images.frontView,
+          backView: images.backView,
+          leftView: images.leftView,
+          rightView: images.rightView,
+          closeUp1: images.closeUp1,
+          closeUp2: images.closeUp2,
+          colorCode: formData.colorCode,
+          colorName: formData.colorName,
+          file3D: formData.threeDFile,
+          pdfFile: formData.pdfFile,
+        }]
+      };
+      
+      console.log('Submitting folder style:', submissionData);
+      
+      const response = await folderStyleService.createFolderStyle(submissionData);
+      
+      setAlertMessage('Your fashion design has been submitted successfully and is pending admin approval.');
+      setShowSuccessAlert(true);
+      
+    } catch (error) {
+      console.error('Error submitting folder style:', error);
+      
+      let errorMessage = 'Failed to submit design. Please try again.';
+      
+      if (error.response?.data?.message) {
+        errorMessage = error.response.data.message;
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+      
+      setAlertMessage(errorMessage);
+      setShowErrorAlert(true);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleCancel = () => {
     navigation.goBack();
   };
+
 
   const renderRadioButton = (label, value, options, onChange) => (
     <View style={styles.radioGroup}>
@@ -172,7 +414,10 @@ const AddFashionDesignScreen = ({ navigation }) => {
     <View style={styles.imageUploadContainer}>
       <Text style={styles.imageUploadLabel}>{label}</Text>
       <TouchableOpacity
-        style={styles.imageUploadButton}
+        style={[
+          styles.imageUploadButton,
+          touched[`${imageType}Image`] && errors[`${imageType}Image`] && styles.inputError
+        ]}
         onPress={() => handleImageUpload(imageType)}
       >
         {images[imageType] ? (
@@ -184,21 +429,35 @@ const AddFashionDesignScreen = ({ navigation }) => {
           </View>
         )}
       </TouchableOpacity>
+      {touched[`${imageType}Image`] && errors[`${imageType}Image`] && (
+        <Text style={styles.errorText}>{errors[`${imageType}Image`]}</Text>
+      )}
     </View>
   );
 
-  const renderFileUpload = (fileType, icon, text) => (
-    <TouchableOpacity
-      style={styles.fileUploadButton}
-      onPress={() => handleFileUpload(fileType)}
-    >
-      <MaterialIcons name={icon} size={24} color="#fff" />
-      <Text style={styles.fileUploadText} numberOfLines={1}>
-        {fileType === '3d' && formData.threeDFile ? formData.threeDFile.name : text}
-        {fileType === 'pdf' && formData.pdfFile ? formData.pdfFile.name : text}
-      </Text>
-    </TouchableOpacity>
-  );
+  const renderFileUpload = (fileType, icon, text) => {
+    const fieldName = fileType === '3d' ? 'threeDFile' : 'pdfFile';
+    return (
+      <View>
+        <TouchableOpacity
+          style={[
+            styles.fileUploadButton,
+            touched[fieldName] && errors[fieldName] && styles.inputError
+          ]}
+          onPress={() => handleFileUpload(fileType)}
+        >
+          <MaterialIcons name={icon} size={24} color="#fff" />
+          <Text style={styles.fileUploadText} numberOfLines={1}>
+            {fileType === '3d' && formData.threeDFile ? formData.threeDFile.name : text}
+            {fileType === 'pdf' && formData.pdfFile ? formData.pdfFile.name : text}
+          </Text>
+        </TouchableOpacity>
+        {touched[fieldName] && errors[fieldName] && (
+          <Text style={styles.errorText}>{errors[fieldName]}</Text>
+        )}
+      </View>
+    );
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -272,54 +531,91 @@ const AddFashionDesignScreen = ({ navigation }) => {
           </View>
 
           <View style={styles.formRow}>
-            <View style={styles.inputContainer}>
+            <View style={[
+              styles.inputContainer,
+              touched.collection && errors.collection && styles.inputError
+            ]}>
               <TextInput
                 style={styles.input}
                 value={formData.collection}
-                onChangeText={(text) => updateFormData('collection', text)}
+                onChangeText={(text) => handleInputChange('collection', text)}
+                onBlur={() => handleInputBlur('collection')}
                 placeholder="Enter collection name"
+                maxLength={50}
               />
               <MaterialIcons name="edit" size={20} color="#666" />
             </View>
+            {touched.collection && errors.collection && (
+              <Text style={styles.errorText}>{errors.collection}</Text>
+            )}
           </View>
 
           <View style={styles.formRow}>
-            <View style={styles.inputContainer}>
+            <View style={[
+              styles.inputContainer,
+              touched.title && errors.title && styles.inputError
+            ]}>
               <TextInput
                 style={styles.input}
                 value={formData.title}
-                onChangeText={(text) => updateFormData('title', text)}
+                onChangeText={(text) => handleInputChange('title', text)}
+                onBlur={() => handleInputBlur('title')}
                 placeholder="Enter design title"
+                maxLength={100}
               />
               <MaterialIcons name="edit" size={20} color="#666" />
             </View>
+            <Text style={styles.characterCount}>
+              {formData.title.length}/100
+            </Text>
+            {touched.title && errors.title && (
+              <Text style={styles.errorText}>{errors.title}</Text>
+            )}
           </View>
 
           <View style={styles.formRow}>
-            <View style={styles.inputContainer}>
+            <View style={[
+              styles.inputContainer,
+              touched.description && errors.description && styles.inputError
+            ]}>
               <TextInput
                 style={styles.input}
                 value={formData.description}
-                onChangeText={(text) => updateFormData('description', text)}
+                onChangeText={(text) => handleInputChange('description', text)}
+                onBlur={() => handleInputBlur('description')}
                 placeholder="Enter design description"
                 multiline
+                maxLength={255}
               />
               <MaterialIcons name="edit" size={20} color="#666" />
             </View>
+            <Text style={styles.characterCount}>
+              {formData.description.length}/255
+            </Text>
+            {touched.description && errors.description && (
+              <Text style={styles.errorText}>{errors.description}</Text>
+            )}
           </View>
 
           <View style={styles.formRow}>
-            <View style={styles.inputContainer}>
+            <View style={[
+              styles.inputContainer,
+              touched.unitPrice && errors.unitPrice && styles.inputError
+            ]}>
               <TextInput
                 style={styles.input}
                 value={formData.unitPrice}
-                onChangeText={(text) => updateFormData('unitPrice', text)}
+                onChangeText={(text) => handleInputChange('unitPrice', formatPrice(text))}
+                onBlur={() => handleInputBlur('unitPrice')}
                 placeholder="Enter price"
                 keyboardType="numeric"
               />
               <Text style={styles.currencyText}>TND</Text>
               <MaterialIcons name="edit" size={20} color="#666" />
             </View>
+            {touched.unitPrice && errors.unitPrice && (
+              <Text style={styles.errorText}>{errors.unitPrice}</Text>
+            )}
           </View>
 
           <Text style={styles.commissionNote}>
@@ -332,39 +628,60 @@ const AddFashionDesignScreen = ({ navigation }) => {
           <Text style={styles.sectionTitle}>Composition</Text>
           
           <View style={styles.formRow}>
-            <View style={styles.inputContainer}>
+            <View style={[
+              styles.inputContainer,
+              touched.composition && errors.composition && styles.inputError
+            ]}>
               <TextInput
                 style={styles.input}
                 value={formData.composition}
-                onChangeText={(text) => updateFormData('composition', text)}
+                onChangeText={(text) => handleInputChange('composition', text)}
+                onBlur={() => handleInputBlur('composition')}
                 placeholder="Enter composition"
               />
               <MaterialIcons name="edit" size={20} color="#666" />
             </View>
+            {touched.composition && errors.composition && (
+              <Text style={styles.errorText}>{errors.composition}</Text>
+            )}
           </View>
 
           <View style={styles.formRow}>
-            <View style={styles.inputContainer}>
+            <View style={[
+              styles.inputContainer,
+              touched.fabric && errors.fabric && styles.inputError
+            ]}>
               <TextInput
                 style={styles.input}
                 value={formData.fabric}
-                onChangeText={(text) => updateFormData('fabric', text)}
+                onChangeText={(text) => handleInputChange('fabric', text)}
+                onBlur={() => handleInputBlur('fabric')}
                 placeholder="Enter fabric type"
               />
               <MaterialIcons name="edit" size={20} color="#666" />
             </View>
+            {touched.fabric && errors.fabric && (
+              <Text style={styles.errorText}>{errors.fabric}</Text>
+            )}
           </View>
 
           <View style={styles.formRow}>
-            <View style={styles.inputContainer}>
+            <View style={[
+              styles.inputContainer,
+              touched.neckline && errors.neckline && styles.inputError
+            ]}>
               <TextInput
                 style={styles.input}
                 value={formData.neckline}
-                onChangeText={(text) => updateFormData('neckline', text)}
+                onChangeText={(text) => handleInputChange('neckline', text)}
+                onBlur={() => handleInputBlur('neckline')}
                 placeholder="Enter neckline type"
               />
               <MaterialIcons name="edit" size={20} color="#666" />
             </View>
+            {touched.neckline && errors.neckline && (
+              <Text style={styles.errorText}>{errors.neckline}</Text>
+            )}
           </View>
         </View>
 
@@ -373,27 +690,41 @@ const AddFashionDesignScreen = ({ navigation }) => {
           <Text style={styles.sectionTitle}>Fit & Length</Text>
           
           <View style={styles.formRow}>
-            <View style={styles.inputContainer}>
+            <View style={[
+              styles.inputContainer,
+              touched.fitType && errors.fitType && styles.inputError
+            ]}>
               <TextInput
                 style={styles.input}
                 value={formData.fitType}
-                onChangeText={(text) => updateFormData('fitType', text)}
+                onChangeText={(text) => handleInputChange('fitType', text)}
+                onBlur={() => handleInputBlur('fitType')}
                 placeholder="Enter fit type"
               />
               <MaterialIcons name="edit" size={20} color="#666" />
             </View>
+            {touched.fitType && errors.fitType && (
+              <Text style={styles.errorText}>{errors.fitType}</Text>
+            )}
           </View>
 
           <View style={styles.formRow}>
-            <View style={styles.inputContainer}>
+            <View style={[
+              styles.inputContainer,
+              touched.length && errors.length && styles.inputError
+            ]}>
               <TextInput
                 style={styles.input}
                 value={formData.length}
-                onChangeText={(text) => updateFormData('length', text)}
+                onChangeText={(text) => handleInputChange('length', text)}
+                onBlur={() => handleInputBlur('length')}
                 placeholder="Enter length"
               />
               <MaterialIcons name="edit" size={20} color="#666" />
             </View>
+            {touched.length && errors.length && (
+              <Text style={styles.errorText}>{errors.length}</Text>
+            )}
           </View>
         </View>
 
@@ -408,15 +739,23 @@ const AddFashionDesignScreen = ({ navigation }) => {
             (value) => updateCareWash('handWash', value))}
           
           <View style={styles.formRow}>
-            <View style={styles.inputContainer}>
+            <View style={[
+              styles.inputContainer,
+              touched.maxWashTemp && errors.maxWashTemp && styles.inputError
+            ]}>
               <TextInput
                 style={styles.input}
                 value={formData.maxWashTemp}
-                onChangeText={(text) => updateFormData('maxWashTemp', text)}
+                onChangeText={(text) => handleInputChange('maxWashTemp', text)}
+                onBlur={() => handleInputBlur('maxWashTemp')}
                 placeholder="Enter temperature"
+                keyboardType="numeric"
               />
               <MaterialIcons name="edit" size={20} color="#666" />
             </View>
+            {touched.maxWashTemp && errors.maxWashTemp && (
+              <Text style={styles.errorText}>{errors.maxWashTemp}</Text>
+            )}
           </View>
           
           {renderRadioButton('Use Bleach?', careWash.useBleach, ['Yes', 'No'], 
@@ -457,27 +796,45 @@ const AddFashionDesignScreen = ({ navigation }) => {
           <Text style={styles.sectionTitle}>Add color code for this design</Text>
           
           <View style={styles.formRow}>
-            <View style={styles.inputContainer}>
+            <View style={[
+              styles.inputContainer,
+              touched.colorCode && errors.colorCode && styles.inputError
+            ]}>
               <TextInput
                 style={styles.input}
                 value={formData.colorCode}
-                onChangeText={(text) => updateFormData('colorCode', text)}
+                onChangeText={(text) => handleInputChange('colorCode', text)}
+                onBlur={() => handleInputBlur('colorCode')}
                 placeholder="#FFFFFF"
+                autoCapitalize="none"
               />
+              {formData.colorCode && /^#([0-9A-Fa-f]{3}){1,2}$/.test(formData.colorCode) && (
+                <View style={[styles.colorPreview, { backgroundColor: formData.colorCode }]} />
+              )}
               <MaterialIcons name="edit" size={20} color="#666" />
             </View>
+            {touched.colorCode && errors.colorCode && (
+              <Text style={styles.errorText}>{errors.colorCode}</Text>
+            )}
           </View>
 
           <View style={styles.formRow}>
-            <View style={styles.inputContainer}>
+            <View style={[
+              styles.inputContainer,
+              touched.colorName && errors.colorName && styles.inputError
+            ]}>
               <TextInput
                 style={styles.input}
                 value={formData.colorName}
-                onChangeText={(text) => updateFormData('colorName', text)}
+                onChangeText={(text) => handleInputChange('colorName', text)}
+                onBlur={() => handleInputBlur('colorName')}
                 placeholder="Enter color name"
               />
               <MaterialIcons name="edit" size={20} color="#666" />
             </View>
+            {touched.colorName && errors.colorName && (
+              <Text style={styles.errorText}>{errors.colorName}</Text>
+            )}
           </View>
         </View>
 
@@ -503,18 +860,39 @@ const AddFashionDesignScreen = ({ navigation }) => {
 
         {/* Add More Colors Button */}
         <View style={styles.addMoreColorsContainer}>
-          <TouchableOpacity style={styles.addMoreColorsButton}>
+          <TouchableOpacity 
+            style={styles.addMoreColorsButton}
+            onPress={() => {
+              setAlertMessage('The ability to add multiple color variations will be available in a future update.');
+              setShowErrorAlert(true);
+            }}
+          >
             <Text style={styles.addMoreColorsText}>+ Add More Colors</Text>
           </TouchableOpacity>
         </View>
 
         {/* Action Buttons */}
         <View style={styles.actionButtons}>
-          <TouchableOpacity style={styles.cancelButton} onPress={handleCancel}>
+          <TouchableOpacity 
+            style={[styles.cancelButton, isLoading && styles.disabledButton]} 
+            onPress={handleCancel}
+            disabled={isLoading}
+          >
             <Text style={styles.cancelButtonText}>CANCEL</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.submitButton} onPress={handleSubmit}>
-            <Text style={styles.submitButtonText}>SUBMIT</Text>
+          <TouchableOpacity 
+            style={[styles.submitButton, isLoading && styles.disabledButton]} 
+            onPress={handleSubmit}
+            disabled={isLoading}
+          >
+            {isLoading ? (
+              <View style={styles.loadingContainer}>
+                <ActivityIndicator size="small" color="#fff" />
+                <Text style={[styles.submitButtonText, styles.loadingText]}>SUBMITTING...</Text>
+              </View>
+            ) : (
+              <Text style={styles.submitButtonText}>SUBMIT</Text>
+            )}
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -532,6 +910,25 @@ const AddFashionDesignScreen = ({ navigation }) => {
           onClose={toggleMenu}
         />
       </Modal>
+
+      {/* Success Alert */}
+      <SuccessAlert
+        visible={showSuccessAlert}
+        message={alertMessage}
+        onClose={() => {
+          setShowSuccessAlert(false);
+          navigation.goBack();
+        }}
+        autoClose={true}
+        autoCloseDelay={3000}
+      />
+
+      {/* Error Alert */}
+      <ErrorAlert
+        visible={showErrorAlert}
+        message={alertMessage}
+        onClose={() => setShowErrorAlert(false)}
+      />
     </SafeAreaView>
   );
 };
@@ -839,6 +1236,41 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 16,
     fontWeight: '600',
+  },
+  disabledButton: {
+    opacity: 0.6,
+  },
+  loadingContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  loadingText: {
+    marginLeft: 8,
+  },
+  characterCount: {
+    fontSize: 12,
+    color: '#999',
+    textAlign: 'right',
+    marginTop: 4,
+  },
+  colorPreview: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#ccc',
+    marginRight: 8,
+  },
+  inputError: {
+    borderColor: '#ff4444',
+    borderWidth: 2,
+  },
+  errorText: {
+    color: '#ff4444',
+    fontSize: 12,
+    marginTop: 4,
+    marginLeft: 4,
   },
 });
 

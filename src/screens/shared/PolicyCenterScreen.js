@@ -19,7 +19,7 @@ import { bankTransactionService } from '../../services/bankTransactionService';
 import { handleApiError } from '../../utils';
 import { ErrorAlert, SuccessAlert } from '../../components';
 
-const PolicyCenterScreen = ({ navigation, userType = 'designer' }) => {
+const PolicyCenterScreen = ({ navigation }) => {
   const [activeTab, setActiveTab] = useState('paymentIssues');
   const [rejectedDesigns, setRejectedDesigns] = useState([]);
   const [failedTransactions, setFailedTransactions] = useState([]);
@@ -35,23 +35,13 @@ const PolicyCenterScreen = ({ navigation, userType = 'designer' }) => {
   const [deletingDesignId, setDeletingDesignId] = useState(null);
   const [loadingTransactions, setLoadingTransactions] = useState(false);
 
-  // Configuration based on user type
-  const config = {
-    designer: {
-      title: 'Policy Center',
-      paymentIssuesTitle: 'Payment issue',
-      rejectedDesignsTitle: 'Rejected designs',
-      learnMoreText: 'This section displays designs that were rejected by the D-TALK admin team due to policy violations.',
-    },
-    fashionDesigner: {
-      title: 'Policy Center',
-      paymentIssuesTitle: 'Payment issue',
-      rejectedDesignsTitle: 'Rejected designs',
-      learnMoreText: 'This section displays fashion designs that were rejected by the D-TALK admin team due to policy violations.',
-    }
+  // Configuration
+  const currentConfig = {
+    title: 'Policy Center',
+    paymentIssuesTitle: 'Payment issue',
+    rejectedDesignsTitle: 'Rejected designs',
+    learnMoreText: 'This section displays designs that were rejected by the D-TALK admin team due to policy violations.',
   };
-
-  const currentConfig = config[userType];
 
   // Load failed transactions from API
   const loadFailedTransactions = useCallback(async () => {

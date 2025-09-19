@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import SideMenu from '../../components/SideMenu';
+import FashionDesignerSideMenu from '../../components/FashionDesignerSideMenu';
 import NotificationIcon from '../../components/NotificationIcon';
 import { useLogout } from '../../hooks';
 import { COLORS } from '../../constants';
@@ -27,8 +28,9 @@ import {
 } from '../../components/dashboard';
 import FilterPeriodModal from '../../components/FilterPeriodModal';
 import { dashboardService } from '../../services';
+import { useUser } from '../../context';
 
-const DashboardDesignerScreen = ({ navigation }) => {
+const DashboardDesignerScreen = ({ navigation, route }) => {
   const [isMenuVisible, setIsMenuVisible] = useState(false);
   const [activeScreen] = useState('dashboard');
   const [isFilterModalVisible, setIsFilterModalVisible] = useState(false);
@@ -38,6 +40,13 @@ const DashboardDesignerScreen = ({ navigation }) => {
   const [dashboardData, setDashboardData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+
+  // Get user context
+  const { isFashionDesigner, userRole } = useUser();
+  
+  // Debug logging
+  console.log('🔍 Dashboard - userRole:', userRole);
+  console.log('🔍 Dashboard - isFashionDesigner:', isFashionDesigner);
 
   // Use logout hook
   const { confirmLogout } = useLogout();
@@ -133,29 +142,31 @@ const DashboardDesignerScreen = ({ navigation }) => {
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Dashboard Overview</Text>
         <View style={styles.headerActions}>
-          <NotificationIcon navigation={navigation} userType="designer" />
+          <NotificationIcon navigation={navigation} />
           <TouchableOpacity style={styles.logoutButton} onPress={confirmLogout}>
             <MaterialIcons name="logout" size={24} color={COLORS.TEXT_PRIMARY} />
           </TouchableOpacity>
         </View>
       </View>
 
-      {/* Filter Section */}
-      <View style={styles.filterSection}>
-        <TouchableOpacity 
-          style={styles.filterButton}
-          onPress={() => setIsFilterModalVisible(true)}
-        >
-          <View style={styles.filterIconContainer}>
-            <MaterialIcons name="calendar-today" size={16} color={COLORS.TEXT_SECONDARY} />
-          </View>
-          <View style={styles.filterTextContainer}>
-            <Text style={styles.filterButtonText}>Filter Periode</Text>
-            <Text style={styles.filterPeriodText}>{filterPeriod}</Text>
-          </View>
-          <MaterialIcons name="keyboard-arrow-down" size={16} color={COLORS.TEXT_SECONDARY} />
-        </TouchableOpacity>
-      </View>
+      {/* Filter Section - Only show when there's data */}
+      {hasData && (
+        <View style={styles.filterSection}>
+          <TouchableOpacity 
+            style={styles.filterButton}
+            onPress={() => setIsFilterModalVisible(true)}
+          >
+            <View style={styles.filterIconContainer}>
+              <MaterialIcons name="calendar-today" size={16} color={COLORS.TEXT_SECONDARY} />
+            </View>
+            <View style={styles.filterTextContainer}>
+              <Text style={styles.filterButtonText}>Filter Periode</Text>
+              <Text style={styles.filterPeriodText}>{filterPeriod}</Text>
+            </View>
+            <MaterialIcons name="keyboard-arrow-down" size={16} color={COLORS.TEXT_SECONDARY} />
+          </TouchableOpacity>
+        </View>
+      )}
 
       {/* Main Content */}
       {loading ? (
@@ -163,7 +174,7 @@ const DashboardDesignerScreen = ({ navigation }) => {
           <Text style={styles.loadingText}>Loading dashboard data...</Text>
         </View>
       ) : !hasData ? (
-        <EmptyDashboardState />
+        <EmptyDashboardState onRefresh={onRefresh} />
       ) : (
         <ScrollView 
           style={styles.content}
@@ -253,11 +264,25 @@ const DashboardDesignerScreen = ({ navigation }) => {
       >
         <View style={styles.modalOverlay}>
           <View style={styles.menuContainer}>
-            <SideMenu
-              navigation={navigation}
-              activeScreen={activeScreen}
-              onClose={closeMenu}
-            />
+            {isFashionDesigner ? (
+              <>
+                {console.log('🎨 Using FashionDesignerSideMenu')}
+                <FashionDesignerSideMenu
+                  navigation={navigation}
+                  activeScreen={activeScreen}
+                  onClose={closeMenu}
+                />
+              </>
+            ) : (
+              <>
+                {console.log('👨‍💻 Using Designer SideMenu')}
+                <SideMenu
+                  navigation={navigation}
+                  activeScreen={activeScreen}
+                  onClose={closeMenu}
+                />
+              </>
+            )}
           </View>
           <TouchableOpacity
             style={styles.modalBackground}

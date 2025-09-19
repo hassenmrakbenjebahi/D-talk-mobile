@@ -13,8 +13,15 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { COLORS } from '../../constants';
 import { FilterPeriodModal, SideMenu, FashionDesignerSideMenu } from '../../components';
 import { earningService } from '../../services';
+import { useUser } from '../../context';
 
-const EarningScreen = ({ navigation, userType = 'designer' }) => {
+const EarningScreen = ({ navigation }) => {
+  // Get user context
+  const { isFashionDesigner, userRole } = useUser();
+  
+  // Debug logging
+  console.log('🔍 EarningScreen - userRole:', userRole);
+  console.log('🔍 EarningScreen - isFashionDesigner:', isFashionDesigner);
   // State for earnings data
   const [currentEarnings, setCurrentEarnings] = useState(0);
   const [paymentThreshold] = useState(100); // 100 TND - minimum withdrawal threshold
@@ -49,23 +56,13 @@ const EarningScreen = ({ navigation, userType = 'designer' }) => {
   // State for sidebar
   const [showSidebar, setShowSidebar] = useState(false);
 
-  // Configuration based on user type
-  const config = {
-    designer: {
-      title: 'Earning',
-      motivationText: 'Keep Inspiring With Your Designs & Reach Your Payout!',
-      withdrawScreen: 'Withdraw',
-      withdrawSuccessScreen: 'WithdrawSuccess',
-    },
-    fashionDesigner: {
-      title: 'Earning',
-      motivationText: 'Keep Inspiring With Your Fashion Designs & Reach Your Payout!',
-      withdrawScreen: 'FashionDesignerWithdraw',
-      withdrawSuccessScreen: 'FashionDesignerWithdrawSuccess',
-    }
+  // Configuration
+  const currentConfig = {
+    title: 'Earning',
+    motivationText: 'Keep Inspiring With Your Designs & Reach Your Payout!',
+    withdrawScreen: 'Withdraw',
+    withdrawSuccessScreen: 'WithdrawSuccess',
   };
-
-  const currentConfig = config[userType];
 
   // Function to translate French status to English
   const getStatusInEnglish = (status) => {
@@ -91,7 +88,7 @@ const EarningScreen = ({ navigation, userType = 'designer' }) => {
   const loadEarningsData = async () => {
     try {
       setLoadingEarnings(true);
-      const response = await earningService.getSold(userType);
+      const response = await earningService.getSold();
       
       if (response && response.data !== undefined) {
         setCurrentEarnings(response.data);
@@ -109,7 +106,7 @@ const EarningScreen = ({ navigation, userType = 'designer' }) => {
   const loadTransactions = async (page = 0, reset = false) => {
     try {
       setLoadingTransactions(true);
-      const response = await earningService.getTransactions({ page, userType });
+      const response = await earningService.getTransactions({ page });
       
       if (response && response.data) {
         // Handle Page<BankTransaction> structure
@@ -150,15 +147,8 @@ const EarningScreen = ({ navigation, userType = 'designer' }) => {
   const canWithdraw = currentEarnings >= 100;
 
   const handleBack = () => {
-    // Navigate to appropriate dashboard based on user type
-    if (userType === 'designer') {
-      navigation.navigate('DashboardDesigner');
-    } else if (userType === 'fashionDesigner') {
-      navigation.navigate('FashionDesignerDashboard');
-    } else {
-      // Fallback to goBack if userType is not recognized
-      navigation.goBack();
-    }
+    // Navigate back to dashboard
+    navigation.navigate('DashboardDesigner');
   };
 
   const handleWithdraw = () => {
@@ -217,7 +207,6 @@ const EarningScreen = ({ navigation, userType = 'designer' }) => {
         page: 0,
         startDate,
         endDate,
-        userType
       });
 
       if (response && response.data) {
@@ -543,14 +532,14 @@ const EarningScreen = ({ navigation, userType = 'designer' }) => {
       </ScrollView>
 
       {/* Sidebar */}
-      {userType === 'designer' ? (
-        <SideMenu
+      {isFashionDesigner ? (
+        <FashionDesignerSideMenu
           visible={showSidebar}
           onClose={() => setShowSidebar(false)}
           navigation={navigation}
         />
       ) : (
-        <FashionDesignerSideMenu
+        <SideMenu
           visible={showSidebar}
           onClose={() => setShowSidebar(false)}
           navigation={navigation}
