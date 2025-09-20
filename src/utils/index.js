@@ -353,16 +353,6 @@ export const clearUserData = async () => {
   }
 };
 
-export const logout = async () => {
-  try {
-    await clearAuthToken();
-    await clearUserData();
-    console.log('✅ User logged out successfully');
-  } catch (error) {
-    console.error('❌ Error during logout:', error);
-    throw error;
-  }
-};
 
 export const storeUserData = async (userData) => {
   try {

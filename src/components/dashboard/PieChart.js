@@ -13,11 +13,14 @@ const PieChart = ({ data, colors = DEFAULT_COLORS }) => {
   // Debug: Log the data being passed to PieChart
   console.log('📊 PieChart received data:', data);
   
+  // Check if we have real data
   if (!data || data.length === 0) {
     return (
       <View style={styles.container}>
+        <Text style={styles.chartTitle}>Sales by Design Category</Text>
         <View style={styles.emptyChart}>
           <Text style={styles.emptyText}>No data available</Text>
+          <Text style={styles.emptySubtext}>Your sales data will appear here</Text>
         </View>
       </View>
     );
@@ -108,11 +111,11 @@ const PieChart = ({ data, colors = DEFAULT_COLORS }) => {
                     strokeWidth="2"
                   />
                   {/* Percentage labels on segments */}
-                  {segment.percentage > 5 && ( // Show percentage for segments > 5%
+                  {segment.percentage > 3 && ( // Show percentage for segments > 3%
                     <SvgText
                       x={labelPos.x}
                       y={labelPos.y + 4}
-                      fontSize="14"
+                      fontSize="12"
                       fontWeight="bold"
                       fill="white"
                       textAnchor="middle"
@@ -149,9 +152,14 @@ const PieChart = ({ data, colors = DEFAULT_COLORS }) => {
                     { backgroundColor: colors[index % colors.length] }
                   ]} 
                 />
-                <Text style={styles.legendText} numberOfLines={1} ellipsizeMode="tail">
-                  {item.title || `Category ${index + 1}`}
-                </Text>
+                <View style={styles.legendTextContainer}>
+                  <Text style={styles.legendText} numberOfLines={2} ellipsizeMode="tail">
+                    {item.title || item.name || item.categoryName || `Category ${index + 1}`}
+                  </Text>
+                  <Text style={styles.legendPercentage}>
+                    {Math.round(item.percentage)}%
+                  </Text>
+                </View>
               </View>
             );
           })}
@@ -202,6 +210,14 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontWeight: '500',
   },
+  emptySubtext: {
+    fontSize: 14,
+    color: COLORS.TEXT_SECONDARY,
+    textAlign: 'center',
+    fontWeight: '400',
+    opacity: 0.8,
+    marginTop: 4,
+  },
   legendWrapper: {
     marginTop: 20,
     width: '100%',
@@ -231,8 +247,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.BORDER_LIGHT,
     marginRight: 12,
-    minWidth: 80,
-    maxWidth: 120,
+    minWidth: 100,
+    maxWidth: 150,
     zIndex: 15,
     elevation: 15,
     // Modern shadow
@@ -256,14 +272,25 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: 'rgba(0,0,0,0.15)',
   },
+  legendTextContainer: {
+    flex: 1,
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    justifyContent: 'center',
+  },
   legendText: {
     fontSize: 13,
     color: COLORS.TEXT_PRIMARY,
     fontWeight: '600',
-    lineHeight: 18,
-    flex: 1,
+    lineHeight: 16,
     textAlign: 'left',
     letterSpacing: 0.2,
+    marginBottom: 2,
+  },
+  legendPercentage: {
+    fontSize: 11,
+    color: COLORS.TEXT_SECONDARY,
+    fontWeight: '500',
   },
 });
 

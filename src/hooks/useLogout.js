@@ -9,10 +9,20 @@ import { useUser } from '../context';
 export const useLogout = () => {
   const { logout } = useUser();
 
-  const handleLogout = useCallback(async () => {
+  const handleLogout = useCallback(async (navigation = null) => {
     try {
       await logout();
-      // Navigation will be handled by the app's authentication flow
+      
+      // Navigate to login screen and reset navigation stack
+      if (navigation) {
+        navigation.reset({
+          index: 0,
+          routes: [{ name: 'Login' }],
+        });
+        console.log('✅ Navigation reset to Login screen');
+      } else {
+        console.warn('⚠️ Navigation not provided to logout hook');
+      }
     } catch (error) {
       console.error('Logout error:', error);
       Alert.alert(
@@ -23,13 +33,17 @@ export const useLogout = () => {
     }
   }, [logout]);
 
-  const confirmLogout = useCallback(() => {
+  const confirmLogout = useCallback((navigation = null) => {
     Alert.alert(
       'Logout',
       'Are you sure you want to logout?',
       [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'Logout', style: 'destructive', onPress: handleLogout }
+        { 
+          text: 'Logout', 
+          style: 'destructive', 
+          onPress: () => handleLogout(navigation) 
+        }
       ]
     );
   }, [handleLogout]);

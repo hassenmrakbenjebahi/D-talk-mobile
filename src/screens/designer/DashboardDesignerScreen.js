@@ -48,7 +48,7 @@ const DashboardDesignerScreen = ({ navigation, route }) => {
   console.log('🔍 Dashboard - userRole:', userRole);
   console.log('🔍 Dashboard - isFashionDesigner:', isFashionDesigner);
 
-  // Use logout hook
+  // Use logout hook with navigation
   const { confirmLogout } = useLogout();
 
   const toggleMenu = () => {
@@ -119,11 +119,19 @@ const DashboardDesignerScreen = ({ navigation, route }) => {
 
   // Handle navigation to different screens
   const handleNavigateToDesigns = () => {
-    navigation.navigate('MyDesigns');
+    if (isFashionDesigner) {
+      navigation.navigate('CategoryScreen');
+    } else {
+      navigation.navigate('MyDesigns');
+    }
   };
 
   const handleNavigateToPendingDesigns = () => {
-    navigation.navigate('MyDesigns', { filter: 'pending' });
+    if (isFashionDesigner) {
+      navigation.navigate('CategoryScreen');
+    } else {
+      navigation.navigate('MyDesigns', { filter: 'pending' });
+    }
   };
 
   // Check if we have data to display
@@ -143,7 +151,7 @@ const DashboardDesignerScreen = ({ navigation, route }) => {
         <Text style={styles.headerTitle}>Dashboard Overview</Text>
         <View style={styles.headerActions}>
           <NotificationIcon navigation={navigation} />
-          <TouchableOpacity style={styles.logoutButton} onPress={confirmLogout}>
+          <TouchableOpacity style={styles.logoutButton} onPress={() => confirmLogout(navigation)}>
             <MaterialIcons name="logout" size={24} color={COLORS.TEXT_PRIMARY} />
           </TouchableOpacity>
         </View>

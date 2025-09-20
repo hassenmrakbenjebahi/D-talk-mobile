@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useReducer, useEffect } from 'react';
 import { getUserData, storeUserData, clearUserData, getAuthToken, clearAuthToken } from '../utils';
+import { authService } from '../services';
 
 // User Context
 const UserContext = createContext();
@@ -95,11 +96,32 @@ export const UserProvider = ({ children }) => {
 
   const logout = async () => {
     try {
+      // First try to call the API logout endpoint
+      try {
+        await authService.logout();
+        console.log('✅ API logout successful');
+      } catch (apiError) {
+        console.warn('⚠️ API logout failed, but continuing with local logout:', apiError.message);
+        // Continue with local logout even if API call fails
+      }
+
+      // Always clear local data regardless of API call success
       await clearAuthToken();
       await clearUserData();
       dispatch({ type: USER_ACTIONS.CLEAR_USER });
+      
+      console.log('✅ Local logout completed successfully');
     } catch (error) {
-      console.error('Error during logout:', error);
+      console.error('❌ Error during logout:', error);
+      // Even if there's an error, try to clear local data as fallback
+      try {
+        await clearAuthToken();
+        await clearUserData();
+        dispatch({ type: USER_ACTIONS.CLEAR_USER });
+        console.log('✅ Fallback local logout completed');
+      } catch (fallbackError) {
+        console.error('❌ Fallback logout also failed:', fallbackError);
+      }
       throw error;
     }
   };

@@ -288,6 +288,24 @@ class AuthService extends BaseApiService {
       throw error;
     }
   }
+
+  /**
+   * Logout user
+   * @returns {Promise<Object>} The response from the API
+   */
+  async logout() {
+    try {
+      console.log('🚀 Logging out user');
+      const response = await this.client.post(API_ENDPOINTS.AUTH.LOGOUT);
+      console.log('✅ Logout successful:', response.data);
+      return response.data;
+    } catch (error) {
+      console.log('❌ Logout Error:', error);
+      // Even if the API call fails, we should still clear local data
+      // This ensures the user is logged out locally even if server is unreachable
+      throw error;
+    }
+  }
 }
 
 // Create and export the auth service instance

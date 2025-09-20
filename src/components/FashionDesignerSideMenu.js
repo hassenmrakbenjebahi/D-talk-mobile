@@ -9,10 +9,14 @@ import {
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { COLORS } from '../constants';
+import { useLogout } from '../hooks';
 
 const FashionDesignerSideMenu = ({ navigation, activeScreen, onClose }) => {
   const [categoryExpanded, setCategoryExpanded] = useState(false);
   const [activeSubItem, setActiveSubItem] = useState(null);
+  
+  // Use logout hook
+  const { confirmLogout } = useLogout();
 
   const menuItems = [
     {
@@ -25,7 +29,7 @@ const FashionDesignerSideMenu = ({ navigation, activeScreen, onClose }) => {
       id: 'category',
       title: 'Category',
       icon: 'people',
-      screen: 'Category',
+      screen: 'CategoryScreen',
       subItems: [
         { id: 'men', title: 'Men', screen: 'CategoryMen' },
         { id: 'women', title: 'Women', screen: 'CategoryWomen' },
@@ -188,6 +192,15 @@ const FashionDesignerSideMenu = ({ navigation, activeScreen, onClose }) => {
         {menuItems.map(renderMenuItem)}
       </ScrollView>
 
+      {/* Logout Button */}
+      <TouchableOpacity 
+        style={styles.logoutButton} 
+        onPress={() => confirmLogout(navigation)}
+      >
+        <MaterialIcons name="logout" size={24} color="#fff" />
+        <Text style={styles.logoutButtonText}>Logout</Text>
+      </TouchableOpacity>
+
       {/* Close Button */}
       <TouchableOpacity style={styles.closeButton} onPress={onClose}>
         <MaterialIcons name="close" size={24} color="#666" />
@@ -230,6 +243,7 @@ const styles = StyleSheet.create({
   menuContainer: {
     flex: 1,
     paddingTop: 20,
+    paddingBottom: 10,
   },
   menuItem: {
     flexDirection: 'row',
@@ -275,11 +289,33 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#666',
   },
+  logoutButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#DC3545',
+    marginHorizontal: 20,
+    marginTop: 10,
+    marginBottom: 10,
+    paddingVertical: 15,
+    paddingHorizontal: 20,
+    borderRadius: 8,
+    elevation: 3,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+  },
+  logoutButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
+    marginLeft: 8,
+  },
   closeButton: {
-    position: 'absolute',
-    top: 20,
-    right: 20,
-    padding: 10,
+    alignSelf: 'center',
+    padding: 15,
+    marginBottom: 20,
   },
   expandIcon: {
     marginLeft: 'auto',

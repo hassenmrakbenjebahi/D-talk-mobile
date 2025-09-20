@@ -9,8 +9,11 @@ import {
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { COLORS } from '../constants';
+import { useLogout } from '../hooks';
 
 const SideMenu = ({ navigation, activeScreen, onClose }) => {
+  // Use logout hook
+  const { confirmLogout } = useLogout();
   const menuItems = [
     {
       id: 'dashboard',
@@ -107,6 +110,15 @@ const SideMenu = ({ navigation, activeScreen, onClose }) => {
         {menuItems.map(renderMenuItem)}
       </ScrollView>
 
+      {/* Logout Button */}
+      <TouchableOpacity 
+        style={styles.logoutButton} 
+        onPress={() => confirmLogout(navigation)}
+      >
+        <MaterialIcons name="logout" size={24} color="#fff" />
+        <Text style={styles.logoutButtonText}>Logout</Text>
+      </TouchableOpacity>
+
       {/* Close Button */}
       <TouchableOpacity style={styles.closeButton} onPress={onClose}>
         <MaterialIcons name="close" size={24} color="#666" />
@@ -149,6 +161,7 @@ const styles = StyleSheet.create({
   menuContainer: {
     flex: 1,
     paddingTop: 20,
+    paddingBottom: 10,
   },
   menuItem: {
     flexDirection: 'row',
@@ -172,6 +185,29 @@ const styles = StyleSheet.create({
   activeMenuText: {
     color: '#fff',
     fontWeight: '600',
+  },
+  logoutButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#DC3545',
+    marginHorizontal: 20,
+    marginTop: 10,
+    marginBottom: 10,
+    paddingVertical: 15,
+    paddingHorizontal: 20,
+    borderRadius: 8,
+    elevation: 3,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+  },
+  logoutButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
+    marginLeft: 8,
   },
   closeButton: {
     alignSelf: 'center',
