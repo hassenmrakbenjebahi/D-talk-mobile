@@ -14,6 +14,7 @@ export { default as SuccessAlert } from './SuccessAlert';
 
 export { default as SideMenu } from './SideMenu';
 export { default as FashionDesignerSideMenu } from './FashionDesignerSideMenu';
+export { default as BrandSideMenu } from './BrandSideMenu';
 export { default as ProductCard } from './ProductCard';
 export { default as FilterPeriodModal } from './FilterPeriodModal';
 export { default as PaymentIssueCard } from './PaymentIssueCard';

@@ -153,6 +153,74 @@ class AuthService extends BaseApiService {
   }
 
   /**
+   * Sign up a new brand
+   * @param {Object} formData - The brand registration data
+   * @returns {Promise<Object>} The response from the API
+   */
+  async signupBrand(formData) {
+    try {
+      console.log('🚀 Signing up brand with data:', formData);
+      
+      // Create FormData for multipart/form-data request
+      const data = new FormData();
+      
+      // Add text fields based on SignUpBrandRequest DTO
+      data.append('name', formData.name);
+      data.append('email', formData.email);
+      data.append('password', formData.password);
+      data.append('country', formData.country);
+      data.append('phone', formData.phone);
+      
+      // Add required fields
+      data.append('countryCode', formData.countryCode);
+      
+      // Add optional fields
+      if (formData.BrandAge) {
+        data.append('BrandAge', formData.BrandAge.toString());
+      }
+      if (formData.productionTypes && formData.productionTypes.length > 0) {
+        // Convert array to comma-separated string (matching Postman format)
+        data.append('productionTypes', formData.productionTypes.join(','));
+      }
+
+      // Use base URL constant
+      const url = `${API_CONFIG.BASE_URL}${API_ENDPOINTS.AUTH.SIGNUP_BRAND}`;
+      
+      console.log('🔗 Making API call to:', url);
+      console.log('📤 Form data being sent:', data);
+      
+      // Create a fresh axios instance for signup (no interceptors, no auth)
+      const signupAxios = axios.create();
+      
+      // Use fresh axios instance for signup (no authentication)
+      const response = await signupAxios.post(url, data, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+        // No timeout - let requests take as long as needed for slow connections
+      });
+     
+      console.log('✅ Brand signed up successfully:', response.data);
+      
+      // Handle ResponseHandler format: { data, httpStatus, message }
+      if (response.data && response.data.data) {
+        return response.data.data; // Return the actual data object
+      }
+      
+      return response.data;
+    } catch (error) {
+      console.log('❌ Signup Brand Error:', error);
+      console.log('❌ Error details:', {
+        message: error.message,
+        response: error.response?.data,
+        status: error.response?.status,
+        config: error.config
+      });
+      throw error;
+    }
+  }
+
+  /**
    * Login user
    * @param {Object} credentials - Login credentials
    * @returns {Promise<Object>} The response from the API

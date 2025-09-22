@@ -34,9 +34,10 @@ const DashboardDesignerScreen = ({ navigation, route }) => {
   const [isMenuVisible, setIsMenuVisible] = useState(false);
   const [activeScreen] = useState('dashboard');
   const [isFilterModalVisible, setIsFilterModalVisible] = useState(false);
-  const [firstDate, setFirstDate] = useState('01/01/2024');
-  const [lastDate, setLastDate] = useState('31/12/2024');
+  const [firstDate, setFirstDate] = useState(null);
+  const [lastDate, setLastDate] = useState(null);
   const [filterPeriod, setFilterPeriod] = useState('All Time');
+  const [hasDateFilter, setHasDateFilter] = useState(false);
   const [dashboardData, setDashboardData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -67,8 +68,8 @@ const DashboardDesignerScreen = ({ navigation, route }) => {
       let startDate = null;
       let endDate = null;
       
-      // Only apply date filter if user has selected dates
-      if (useDateFilter) {
+      // Only apply date filter if user has selected dates and useDateFilter is true
+      if (useDateFilter && hasDateFilter && firstDate && lastDate) {
         // Convert dates from DD/MM/YYYY to YYYY-MM-DD format for API
         const convertDateFormat = (dateStr) => {
           if (!dateStr) return null;
@@ -100,16 +101,26 @@ const DashboardDesignerScreen = ({ navigation, route }) => {
     fetchDashboardData(false); // No date filter on initial load
   }, []);
 
-  // Refresh data (without date filter)
+  // Refresh data (maintain current filter state)
   const onRefresh = () => {
     setRefreshing(true);
-    fetchDashboardData(false); // No date filter on refresh
+    fetchDashboardData(hasDateFilter); // Use current filter state on refresh
   };
 
   // Handle filter application (with date filter)
   const handleApplyFilter = () => {
     setIsFilterModalVisible(false);
+    setHasDateFilter(true); // Mark that user has applied date filter
     fetchDashboardData(true); // Apply date filter when user selects dates
+  };
+
+  // Handle clearing date filter
+  const handleClearFilter = () => {
+    setFirstDate(null);
+    setLastDate(null);
+    setFilterPeriod('All Time');
+    setHasDateFilter(false);
+    fetchDashboardData(false); // Load all data without date filter
   };
 
   // Handle artwork press
@@ -169,7 +180,12 @@ const DashboardDesignerScreen = ({ navigation, route }) => {
             </View>
             <View style={styles.filterTextContainer}>
               <Text style={styles.filterButtonText}>Filter Periode</Text>
-              <Text style={styles.filterPeriodText}>{filterPeriod}</Text>
+              <Text style={styles.filterPeriodText}>
+                {hasDateFilter && firstDate && lastDate 
+                  ? `${firstDate} - ${lastDate}` 
+                  : filterPeriod
+                }
+              </Text>
             </View>
             <MaterialIcons name="keyboard-arrow-down" size={16} color={COLORS.TEXT_SECONDARY} />
           </TouchableOpacity>
@@ -228,14 +244,14 @@ const DashboardDesignerScreen = ({ navigation, route }) => {
 
           {/* Sales by Design Category Chart */}
           <View style={styles.chartContainer}>
-            <ChartCard height={280}>
+            <ChartCard title="Sales by Design Category" height={320}>
               <PieChart data={dashboardData.categorySales || []} />
             </ChartCard>
           </View>
 
           {/* Monthly Revenue Chart */}
           <View style={styles.chartContainer}>
-            <ChartCard title="Monthly Revenue" height={250}>
+            <ChartCard title="Monthly Revenue" subtitle="Jun-Nov, 2024" height={300}>
               <BarChart 
                 data={dashboardData.monthlyRevenues || []} 
                 title=""
@@ -305,10 +321,12 @@ const DashboardDesignerScreen = ({ navigation, route }) => {
         visible={isFilterModalVisible}
         onClose={() => setIsFilterModalVisible(false)}
         onApplyFilter={handleApplyFilter}
+        onClearFilter={handleClearFilter}
         firstDate={firstDate}
         lastDate={lastDate}
         onFirstDateChange={setFirstDate}
         onLastDateChange={setLastDate}
+        hasActiveFilter={hasDateFilter}
       />
     </SafeAreaView>
   );

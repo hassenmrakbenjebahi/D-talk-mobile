@@ -279,6 +279,7 @@ export const LIMITS = {
 export const USER_ROLES = {
   DESIGNER: 'DESIGNER',
   FASHION_DESIGNER: 'FASHIONDESIGNER',
+  BRAND: 'BRAND',
 };
 
 // Convert backend role to frontend user type
@@ -298,6 +299,8 @@ export const getDashboardByRole = (role) => {
       return 'DashboardDesigner';
     case USER_ROLES.FASHION_DESIGNER:
       return 'FashionDesignerDashboard';
+    case USER_ROLES.BRAND:
+      return 'BrandDashboard';
     default:
       console.warn('Unknown user role:', role);
       return 'DashboardDesigner'; // Default fallback

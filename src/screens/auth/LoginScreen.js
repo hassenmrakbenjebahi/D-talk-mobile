@@ -134,6 +134,11 @@ const LoginScreen = ({ navigation }) => {
     navigation.navigate('SignUpFashionDesigner');
   };
 
+  const handleBrandSignup = () => {
+    // Handle Brand signup navigation here
+    navigation.navigate('SignUpBrand');
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
@@ -235,6 +240,14 @@ const LoginScreen = ({ navigation }) => {
               disabled={isLoading}
             >
               <Text style={styles.fashionDesignerSignupText}>Sign up as Fashion Designer</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity 
+              style={styles.brandSignupButton} 
+              onPress={handleBrandSignup}
+              disabled={isLoading}
+            >
+              <Text style={styles.brandSignupText}>Sign up as Brand</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -396,6 +409,22 @@ const styles = StyleSheet.create({
   },
   fashionDesignerSignupText: {
     color: '#fff',
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  brandSignupButton: {
+    backgroundColor: '#f8f9fa',
+    borderRadius: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    marginTop: 10,
+    width: '100%',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#e0e0e0',
+  },
+  brandSignupText: {
+    color: '#333',
     fontSize: 14,
     fontWeight: '500',
   },

@@ -7,6 +7,10 @@ import SignUpFashionDesigner from '../screens/auth/SignUpFashionDesigner';
 import SignUpDesigner from '../screens/auth/SignUpDesigner';
 import DashboardDesignerScreen from '../screens/designer/DashboardDesignerScreen';
 
+// Brand Screens
+import BrandDashboardScreen from '../screens/brand/BrandDashboardScreen';
+import SignUpBrandScreen from '../screens/brand/SignUpBrandScreen';
+
 // Designer Screens
 import MyDesignsScreen from '../screens/designer/MyDesignsScreen';
 import AddDesignScreen from '../screens/designer/AddDesignScreen';
@@ -56,7 +60,11 @@ const AppNavigator = () => {
         <Stack.Screen name="Login" component={LoginScreen} />
         <Stack.Screen name="SignUpFashionDesigner" component={SignUpFashionDesigner} />
         <Stack.Screen name="SignUpDesigner" component={SignUpDesigner} />
+        <Stack.Screen name="SignUpBrand" component={SignUpBrandScreen} />
         <Stack.Screen name="DashboardDesigner" component={DashboardDesignerScreen} />
+        
+        {/* Brand Screens */}
+        <Stack.Screen name="BrandDashboard" component={BrandDashboardScreen} />
         
         {/* Designer Screens */}
         <Stack.Screen name="MyDesigns" component={MyDesignsScreen} />

@@ -5,7 +5,7 @@ import { COLORS } from '../../constants';
 
 const { width } = Dimensions.get('window');
 
-const ChartCard = ({ title, children, height = 200, onPress, showExpand = false }) => {
+const ChartCard = ({ title, children, height = 200, onPress, showExpand = false, subtitle }) => {
   const [isExpanded, setIsExpanded] = useState(false);
   const [scaleValue] = useState(new Animated.Value(1));
 
@@ -42,7 +42,10 @@ const ChartCard = ({ title, children, height = 200, onPress, showExpand = false 
       ]}
     >
       <View style={styles.header}>
-        <Text style={styles.title}>{title}</Text>
+        <View style={styles.titleContainer}>
+          <Text style={styles.title}>{title}</Text>
+          {subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
+        </View>
         <View style={styles.headerActions}>
           {showExpand && (
             <TouchableOpacity 
@@ -90,35 +93,46 @@ const ChartCard = ({ title, children, height = 200, onPress, showExpand = false 
 const styles = StyleSheet.create({
   container: {
     backgroundColor: COLORS.WHITE,
-    borderRadius: 24,
-    padding: 24,
-    marginHorizontal: 2,
+    borderRadius: 20,
+    padding: 20,
+    marginHorizontal: 4,
     marginVertical: 8,
     shadowColor: COLORS.BLACK,
     shadowOffset: {
       width: 0,
-      height: 8,
+      height: 6,
     },
-    shadowOpacity: 0.15,
-    shadowRadius: 16,
-    elevation: 12,
-    overflow: 'visible',
+    shadowOpacity: 0.12,
+    shadowRadius: 12,
+    elevation: 8,
+    overflow: 'hidden',
     borderWidth: 1,
-    borderColor: 'rgba(0,0,0,0.06)',
+    borderColor: 'rgba(0,0,0,0.08)',
     position: 'relative',
   },
   header: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
-    marginBottom: 20,
+    marginBottom: 16,
+  },
+  titleContainer: {
+    flex: 1,
+    marginRight: 12,
   },
   title: {
-    fontSize: 20,
-    fontWeight: '800',
+    fontSize: 18,
+    fontWeight: '700',
     color: COLORS.TEXT_PRIMARY,
-    letterSpacing: 0.4,
-    flex: 1,
+    letterSpacing: 0.3,
+    lineHeight: 22,
+  },
+  subtitle: {
+    fontSize: 14,
+    fontWeight: '400',
+    color: COLORS.TEXT_SECONDARY,
+    marginTop: 2,
+    letterSpacing: 0.2,
   },
   headerActions: {
     flexDirection: 'row',
@@ -128,18 +142,21 @@ const styles = StyleSheet.create({
   expandButton: {
     padding: 8,
     borderRadius: 8,
-    backgroundColor: '#f8f9fa',
+    backgroundColor: 'rgba(0,0,0,0.05)',
   },
   actionButton: {
     padding: 8,
     borderRadius: 8,
-    backgroundColor: '#f0f4ff',
+    backgroundColor: 'rgba(59, 130, 246, 0.1)',
   },
   chartContainer: {
     justifyContent: 'center',
     alignItems: 'center',
     minHeight: 200,
     flex: 1,
+    width: '100%',
+    overflow: 'hidden',
+    paddingBottom: 8,
   },
   decorativeElements: {
     position: 'absolute',

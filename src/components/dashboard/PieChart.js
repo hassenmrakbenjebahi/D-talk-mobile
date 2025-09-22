@@ -6,8 +6,8 @@ import { COLORS } from '../../constants';
 const { width, height } = Dimensions.get('window');
 const CHART_SIZE = Math.min(width * 0.35, height * 0.25); // Better responsive sizing
 
-// Colors matching the image design
-const DEFAULT_COLORS = ['#00D4FF', '#FF6B35', '#FF1744', '#9C27B0', '#4CAF50'];
+// Exact colors from reference image
+const DEFAULT_COLORS = ['#00D4FF', '#FF6B35', '#FF1744', '#9C27B0'];
 
 const PieChart = ({ data, colors = DEFAULT_COLORS }) => {
   // Debug: Log the data being passed to PieChart
@@ -87,20 +87,12 @@ const PieChart = ({ data, colors = DEFAULT_COLORS }) => {
 
   return (
     <View style={styles.container}>
-      {/* Chart Title */}
-      <Text style={styles.chartTitle}>Sales by Design Category</Text>
-      
       {/* Centered Pie Chart */}
       <View style={styles.chartContainer}>
         <Svg width={CHART_SIZE} height={CHART_SIZE}>
           <G x={centerX} y={centerY}>
             {segments.map((segment, index) => {
               const pathData = createArcPath(0, 0, radius, segment.startAngle, segment.endAngle);
-              
-              // Calculate label position (middle of the segment)
-              const labelAngle = (segment.startAngle + segment.endAngle) / 2;
-              const labelRadius = radius * 0.7;
-              const labelPos = polarToCartesian(0, 0, labelRadius, labelAngle);
               
               return (
                 <G key={index}>
@@ -111,17 +103,17 @@ const PieChart = ({ data, colors = DEFAULT_COLORS }) => {
                     strokeWidth="2"
                   />
                   {/* Percentage labels on segments */}
-                  {segment.percentage > 3 && ( // Show percentage for segments > 3%
+                  {segment.percentage > 8 && ( // Show percentage for segments > 8%
                     <SvgText
-                      x={labelPos.x}
-                      y={labelPos.y + 4}
+                      x={0}
+                      y={0}
                       fontSize="12"
                       fontWeight="bold"
                       fill="white"
                       textAnchor="middle"
                       alignmentBaseline="middle"
                       stroke="black"
-                      strokeWidth="1"
+                      strokeWidth="0.5"
                       paintOrder="stroke fill"
                     >
                       {Math.round(segment.percentage)}%
@@ -134,7 +126,7 @@ const PieChart = ({ data, colors = DEFAULT_COLORS }) => {
         </Svg>
       </View>
       
-      {/* Legend below the chart - Horizontal Scrolling */}
+      {/* Clean Legend */}
       <View style={styles.legendWrapper}>
         <ScrollView 
           horizontal 
@@ -152,14 +144,12 @@ const PieChart = ({ data, colors = DEFAULT_COLORS }) => {
                     { backgroundColor: colors[index % colors.length] }
                   ]} 
                 />
-                <View style={styles.legendTextContainer}>
-                  <Text style={styles.legendText} numberOfLines={2} ellipsizeMode="tail">
-                    {item.title || item.name || item.categoryName || `Category ${index + 1}`}
-                  </Text>
-                  <Text style={styles.legendPercentage}>
-                    {Math.round(item.percentage)}%
-                  </Text>
-                </View>
+                <Text style={styles.legendText} numberOfLines={1} ellipsizeMode="tail">
+                  {item.title || item.name || item.categoryName || `Category ${index + 1}`}
+                </Text>
+                <Text style={styles.legendPercentage}>
+                  {Math.round(item.percentage)}%
+                </Text>
               </View>
             );
           })}
@@ -173,9 +163,10 @@ const PieChart = ({ data, colors = DEFAULT_COLORS }) => {
 const styles = StyleSheet.create({
   container: {
     alignItems: 'center',
-    paddingVertical: 16,
-    paddingHorizontal: 16,
-    overflow: 'visible',
+    paddingVertical: 20,
+    paddingHorizontal: 20,
+    overflow: 'hidden',
+    width: '100%',
   },
   chartTitle: {
     fontSize: 18,
@@ -190,8 +181,8 @@ const styles = StyleSheet.create({
     height: CHART_SIZE,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 24,
-    overflow: 'visible',
+    marginBottom: 20,
+    overflow: 'hidden',
     zIndex: 1,
   },
   emptyChart: {
@@ -219,21 +210,22 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   legendWrapper: {
-    marginTop: 20,
+    marginTop: 12,
     width: '100%',
     zIndex: 10,
     elevation: 10,
     position: 'relative',
+    paddingBottom: 8,
   },
   legendScrollView: {
-    height: 50,
+    height: 60,
     zIndex: 10,
     elevation: 10,
   },
   legendScrollContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
     paddingVertical: 8,
     zIndex: 10,
   },
@@ -251,7 +243,7 @@ const styles = StyleSheet.create({
     maxWidth: 150,
     zIndex: 15,
     elevation: 15,
-    // Modern shadow
+    // Clean shadow
     ...Platform.select({
       ios: {
         shadowColor: '#000',
@@ -272,12 +264,6 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: 'rgba(0,0,0,0.15)',
   },
-  legendTextContainer: {
-    flex: 1,
-    flexDirection: 'column',
-    alignItems: 'flex-start',
-    justifyContent: 'center',
-  },
   legendText: {
     fontSize: 13,
     color: COLORS.TEXT_PRIMARY,
@@ -285,7 +271,8 @@ const styles = StyleSheet.create({
     lineHeight: 16,
     textAlign: 'left',
     letterSpacing: 0.2,
-    marginBottom: 2,
+    flex: 1,
+    marginRight: 8,
   },
   legendPercentage: {
     fontSize: 11,
