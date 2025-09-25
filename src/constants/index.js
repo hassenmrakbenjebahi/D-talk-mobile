@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 // Color constants
 export const COLORS = {
   // Primary colors
-  PRIMARY: '#8B4513',
+  PRIMARY: '#D4BFAA',
   SECONDARY: '#F5DEB3', // Wheat color for connected users
   BLACK: '#000000',
   WHITE: '#FFFFFF',
@@ -11,7 +11,7 @@ export const COLORS = {
   // Button colors
   LOGIN_BUTTON: '#000000', // Black for login/signup buttons
   CONNECTED_BUTTON: '#F5DEB3', // Wheat color for connected users
-  CONNECTED_BUTTON_ALT: '#DEB887', // Burlywood - alternative for better contrast
+  CONNECTED_BUTTON_ALT: '#D4BFAA', // Burlywood - alternative for better contrast
   
   // Text colors
   TEXT_PRIMARY: '#333333',

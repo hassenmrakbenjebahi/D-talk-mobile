@@ -47,9 +47,24 @@ const AddFashionDesignScreen = ({ navigation }) => {
     fitType: '',
     length: '',
     maxWashTemp: '',
-    colorCode: '',
-    colorName: '',
   });
+
+  // Variations state - array of color variations
+  const [variations, setVariations] = useState([
+    {
+      id: 1,
+      colorCode: '',
+      colorName: '',
+      frontView: null,
+      backView: null,
+      leftView: null,
+      rightView: null,
+      closeUp1: null,
+      closeUp2: null,
+      threeDFile: null,
+      pdfFile: null,
+    }
+  ]);
 
   const categories = ['Men', 'Women', 'Uni-Sex', 'Kids'];
   
@@ -73,18 +88,60 @@ const AddFashionDesignScreen = ({ navigation }) => {
     dryClean: '',
   });
 
-  // Images state
-  const [images, setImages] = useState({
-    frontView: null,
-    backView: null,
-    leftView: null,
-    rightView: null,
-    closeUp1: null,
-    closeUp2: null,
-  });
 
   const toggleMenu = () => {
     setIsMenuVisible(!isMenuVisible);
+  };
+
+  // Variation management functions
+  const addNewVariation = () => {
+    const newVariation = {
+      id: Date.now(), // Use timestamp as unique ID
+      colorCode: '',
+      colorName: '',
+      frontView: null,
+      backView: null,
+      leftView: null,
+      rightView: null,
+      closeUp1: null,
+      closeUp2: null,
+      threeDFile: null,
+      pdfFile: null,
+    };
+    setVariations(prev => [...prev, newVariation]);
+  };
+
+  const removeVariation = (variationId) => {
+    if (variations.length > 1) {
+      setVariations(prev => prev.filter(v => v.id !== variationId));
+    }
+  };
+
+  const updateVariation = (variationId, field, value) => {
+    setVariations(prev => 
+      prev.map(variation => 
+        variation.id === variationId 
+          ? { ...variation, [field]: value }
+          : variation
+      )
+    );
+  };
+
+  // Validation function for variation fields
+  const validateVariationField = (field, value) => {
+    switch (field) {
+      case 'colorCode':
+        if (!value || value.trim() === '') return 'Color code is required';
+        const hexColorRegex = /^#([0-9A-Fa-f]{3}){1,2}$/;
+        if (!hexColorRegex.test(value)) return 'Please enter a valid hex color code (e.g., #ABC or #A1B2C3)';
+        return '';
+      case 'colorName':
+        if (!value || value.trim() === '') return 'Color name is required';
+        if (value.trim().length < 2) return 'Color name must be at least 2 characters';
+        return '';
+      default:
+        return '';
+    }
   };
 
   // Input validation functions
@@ -137,15 +194,6 @@ const AddFashionDesignScreen = ({ navigation }) => {
         const temp = parseInt(value);
         if (isNaN(temp) || temp < 0 || temp > 100) return 'Please enter a valid temperature (0-100°C)';
         return '';
-      case 'colorCode':
-        if (!value || value.trim() === '') return 'Color code is required';
-        const hexColorRegex = /^#([0-9A-Fa-f]{3}){1,2}$/;
-        if (!hexColorRegex.test(value)) return 'Please enter a valid hex color code (e.g., #ABC or #A1B2C3)';
-        return '';
-      case 'colorName':
-        if (!value || value.trim() === '') return 'Color name is required';
-        if (value.trim().length < 2) return 'Color name must be at least 2 characters';
-        return '';
       default:
         return '';
     }
@@ -195,7 +243,7 @@ const AddFashionDesignScreen = ({ navigation }) => {
     setCareWash(prev => ({ ...prev, [field]: value }));
   };
 
-  const handleImageUpload = async (imageType) => {
+  const handleImageUpload = async (imageType, variationId) => {
     try {
       // Request permissions
       const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -214,14 +262,11 @@ const AddFashionDesignScreen = ({ navigation }) => {
       });
 
       if (!result.canceled && result.assets[0]) {
-        setImages(prev => ({
-          ...prev,
-          [imageType]: { uri: result.assets[0].uri }
-        }));
+        updateVariation(variationId, imageType, { uri: result.assets[0].uri });
         
         // Clear image error if exists
-        if (errors[`${imageType}Image`]) {
-          setErrors(prev => ({ ...prev, [`${imageType}Image`]: '' }));
+        if (errors[`${variationId}_${imageType}Image`]) {
+          setErrors(prev => ({ ...prev, [`${variationId}_${imageType}Image`]: '' }));
         }
       }
     } catch (error) {
@@ -231,7 +276,7 @@ const AddFashionDesignScreen = ({ navigation }) => {
     }
   };
 
-  const handleFileUpload = async (fileType) => {
+  const handleFileUpload = async (fileType, variationId) => {
     try {
       let result;
       
@@ -251,19 +296,13 @@ const AddFashionDesignScreen = ({ navigation }) => {
         const fileName = result.assets[0].name;
         const fileUri = result.assets[0].uri;
         
-        // Store file info
-        if (fileType === '3d') {
-          setFormData(prev => ({ ...prev, threeDFile: { name: fileName, uri: fileUri } }));
-          // Clear 3D file error if exists
-          if (errors.threeDFile) {
-            setErrors(prev => ({ ...prev, threeDFile: '' }));
-          }
-        } else if (fileType === 'pdf') {
-          setFormData(prev => ({ ...prev, pdfFile: { name: fileName, uri: fileUri } }));
-          // Clear PDF file error if exists
-          if (errors.pdfFile) {
-            setErrors(prev => ({ ...prev, pdfFile: '' }));
-          }
+        // Store file info in the specific variation
+        updateVariation(variationId, fileType === '3d' ? 'threeDFile' : 'pdfFile', { name: fileName, uri: fileUri });
+        
+        // Clear file error if exists
+        const errorKey = `${variationId}_${fileType === '3d' ? 'threeDFile' : 'pdfFile'}`;
+        if (errors[errorKey]) {
+          setErrors(prev => ({ ...prev, [errorKey]: '' }));
         }
         
         setAlertMessage(`${fileType.toUpperCase()} file selected: ${fileName}`);
@@ -284,34 +323,43 @@ const AddFashionDesignScreen = ({ navigation }) => {
     const fieldsToValidate = [
       'category', 'collection', 'title', 'description', 'unitPrice', 
       'composition', 'fabric', 'neckline', 'fitType', 'length', 
-      'maxWashTemp', 'colorCode', 'colorName'
+      'maxWashTemp'
     ];
     
     fieldsToValidate.forEach(field => {
       newErrors[field] = validateField(field, formData[field]);
     });
     
-    // Validate required images
-    if (!images.frontView) {
-      newErrors.frontViewImage = 'Front view image is required';
-    }
-    if (!images.backView) {
-      newErrors.backViewImage = 'Back view image is required';
-    }
-    if (!images.leftView) {
-      newErrors.leftViewImage = 'Left view image is required';
-    }
-    if (!images.rightView) {
-      newErrors.rightViewImage = 'Right view image is required';
-    }
+    // Validate files in each variation
+    variations.forEach((variation) => {
+      if (!variation.threeDFile) {
+        newErrors[`${variation.id}_threeDFile`] = '3D file is required';
+      }
+      if (!variation.pdfFile) {
+        newErrors[`${variation.id}_pdfFile`] = 'PDF file is required';
+      }
+    });
     
-    // Validate required files
-    if (!formData.threeDFile) {
-      newErrors.threeDFile = '3D file is required';
-    }
-    if (!formData.pdfFile) {
-      newErrors.pdfFile = 'PDF file is required';
-    }
+    // Validate each variation
+    variations.forEach((variation, index) => {
+      // Validate color fields
+      newErrors[`${variation.id}_colorCode`] = validateVariationField('colorCode', variation.colorCode);
+      newErrors[`${variation.id}_colorName`] = validateVariationField('colorName', variation.colorName);
+      
+      // Validate required images
+      if (!variation.frontView) {
+        newErrors[`${variation.id}_frontViewImage`] = 'Front view image is required';
+      }
+      if (!variation.backView) {
+        newErrors[`${variation.id}_backViewImage`] = 'Back view image is required';
+      }
+      if (!variation.leftView) {
+        newErrors[`${variation.id}_leftViewImage`] = 'Left view image is required';
+      }
+      if (!variation.rightView) {
+        newErrors[`${variation.id}_rightViewImage`] = 'Right view image is required';
+      }
+    });
     
     setErrors(newErrors);
     
@@ -320,12 +368,24 @@ const AddFashionDesignScreen = ({ navigation }) => {
     fieldsToValidate.forEach(field => {
       allTouched[field] = true;
     });
-    allTouched.frontViewImage = true;
-    allTouched.backViewImage = true;
-    allTouched.leftViewImage = true;
-    allTouched.rightViewImage = true;
-    allTouched.threeDFile = true;
-    allTouched.pdfFile = true;
+    
+    // Mark variation files as touched
+    variations.forEach(variation => {
+      allTouched[`${variation.id}_threeDFile`] = true;
+      allTouched[`${variation.id}_pdfFile`] = true;
+    });
+    
+    // Mark variation fields as touched
+    variations.forEach(variation => {
+      allTouched[`${variation.id}_colorCode`] = true;
+      allTouched[`${variation.id}_colorName`] = true;
+      allTouched[`${variation.id}_frontViewImage`] = true;
+      allTouched[`${variation.id}_backViewImage`] = true;
+      allTouched[`${variation.id}_leftViewImage`] = true;
+      allTouched[`${variation.id}_rightViewImage`] = true;
+      allTouched[`${variation.id}_threeDFile`] = true;
+      allTouched[`${variation.id}_pdfFile`] = true;
+    });
     
     setTouched(allTouched);
     
@@ -345,18 +405,18 @@ const AddFashionDesignScreen = ({ navigation }) => {
       const submissionData = {
         ...formData,
         careWash,
-        variations: [{
-          frontView: images.frontView,
-          backView: images.backView,
-          leftView: images.leftView,
-          rightView: images.rightView,
-          closeUp1: images.closeUp1,
-          closeUp2: images.closeUp2,
-          colorCode: formData.colorCode,
-          colorName: formData.colorName,
-          file3D: formData.threeDFile,
-          pdfFile: formData.pdfFile,
-        }]
+        variations: variations.map(variation => ({
+          frontView: variation.frontView,
+          backView: variation.backView,
+          leftView: variation.leftView,
+          rightView: variation.rightView,
+          closeUp1: variation.closeUp1,
+          closeUp2: variation.closeUp2,
+          colorCode: variation.colorCode,
+          colorName: variation.colorName,
+          file3D: variation.threeDFile,
+          pdfFile: variation.pdfFile,
+        }))
       };
       
       console.log('Submitting folder style:', submissionData);
@@ -413,54 +473,191 @@ const AddFashionDesignScreen = ({ navigation }) => {
     </View>
   );
 
-  const renderImageUpload = (label, imageType, placeholder) => (
-    <View style={styles.imageUploadContainer}>
-      <Text style={styles.imageUploadLabel}>{label}</Text>
-      <TouchableOpacity
-        style={[
-          styles.imageUploadButton,
-          touched[`${imageType}Image`] && errors[`${imageType}Image`] && styles.inputError
-        ]}
-        onPress={() => handleImageUpload(imageType)}
-      >
-        {images[imageType] ? (
-          <Image source={images[imageType]} style={styles.uploadedImage} />
-        ) : (
-          <View style={styles.uploadPlaceholder}>
-            <MaterialIcons name="add-photo-alternate" size={32} color="#ccc" />
-            <Text style={styles.uploadPlaceholderText}>{placeholder}</Text>
-          </View>
-        )}
-      </TouchableOpacity>
-      {touched[`${imageType}Image`] && errors[`${imageType}Image`] && (
-        <Text style={styles.errorText}>{errors[`${imageType}Image`]}</Text>
-      )}
-    </View>
-  );
+  const renderImageUpload = (label, imageType, placeholder, variationId) => {
+    // Get placeholder image based on image type
+    const getPlaceholderImage = () => {
+      switch (imageType) {
+        case 'frontView':
+          return require('../../../assets/images/styles/variation/front.jpg');
+        case 'backView':
+          return require('../../../assets/images/styles/variation/back.jpg');
+        case 'leftView':
+          return require('../../../assets/images/styles/variation/left.jpg');
+        case 'rightView':
+          return require('../../../assets/images/styles/variation/right.jpg');
+        case 'closeUp1':
+          return require('../../../assets/images/styles/variation/closeup1.jpg');
+        case 'closeUp2':
+          return require('../../../assets/images/styles/variation/closeup2.jpg');
+        default:
+          return null;
+      }
+    };
 
-  const renderFileUpload = (fileType, icon, text) => {
+    const placeholderImage = getPlaceholderImage();
+    const hasUploadedImage = variations.find(v => v.id === variationId)?.[imageType];
+
+    return (
+      <View style={styles.imageUploadContainer}>
+        <Text style={styles.imageUploadLabel}>{label}</Text>
+        <TouchableOpacity
+          style={[
+            styles.imageUploadButton,
+            touched[`${variationId}_${imageType}Image`] && errors[`${variationId}_${imageType}Image`] && styles.inputError
+          ]}
+          onPress={() => handleImageUpload(imageType, variationId)}
+        >
+          {hasUploadedImage ? (
+            <Image source={hasUploadedImage} style={styles.uploadedImage} />
+          ) : (
+            <View style={styles.uploadPlaceholder}>
+              {placeholderImage ? (
+                <Image source={placeholderImage} style={styles.placeholderImage} />
+              ) : (
+                <MaterialIcons name="add-photo-alternate" size={32} color="#ccc" />
+              )}
+              <Text style={styles.uploadPlaceholderText}>{placeholder}</Text>
+            </View>
+          )}
+        </TouchableOpacity>
+        {touched[`${variationId}_${imageType}Image`] && errors[`${variationId}_${imageType}Image`] && (
+          <Text style={styles.errorText}>{errors[`${variationId}_${imageType}Image`]}</Text>
+        )}
+      </View>
+    );
+  };
+
+  const renderFileUpload = (fileType, icon, text, variationId) => {
     const fieldName = fileType === '3d' ? 'threeDFile' : 'pdfFile';
+    const errorKey = `${variationId}_${fieldName}`;
+    const variation = variations.find(v => v.id === variationId);
+    const fileName = variation?.[fieldName]?.name;
+    
     return (
       <View>
         <TouchableOpacity
           style={[
             styles.fileUploadButton,
-            touched[fieldName] && errors[fieldName] && styles.inputError
+            touched[errorKey] && errors[errorKey] && styles.inputError
           ]}
-          onPress={() => handleFileUpload(fileType)}
+          onPress={() => handleFileUpload(fileType, variationId)}
         >
           <MaterialIcons name={icon} size={24} color="#fff" />
           <Text style={styles.fileUploadText} numberOfLines={1}>
-            {fileType === '3d' && formData.threeDFile ? formData.threeDFile.name : text}
-            {fileType === 'pdf' && formData.pdfFile ? formData.pdfFile.name : text}
+            {fileName || text}
           </Text>
         </TouchableOpacity>
-        {touched[fieldName] && errors[fieldName] && (
-          <Text style={styles.errorText}>{errors[fieldName]}</Text>
+        {touched[errorKey] && errors[errorKey] && (
+          <Text style={styles.errorText}>{errors[errorKey]}</Text>
         )}
       </View>
     );
   };
+
+  const renderVariation = (variation, index) => (
+    <View key={variation.id} style={styles.variationContainer}>
+      <View style={styles.variationHeader}>
+        <Text style={styles.variationTitle}>Color Variation {index + 1}</Text>
+        {variations.length > 1 && (
+          <TouchableOpacity
+            style={styles.removeVariationButton}
+            onPress={() => removeVariation(variation.id)}
+          >
+            <MaterialIcons name="close" size={20} color="#ff4444" />
+          </TouchableOpacity>
+        )}
+      </View>
+
+      {/* Color Code Section */}
+      <View style={styles.formRow}>
+        <View style={[
+          styles.inputContainer,
+          touched[`${variation.id}_colorCode`] && errors[`${variation.id}_colorCode`] && styles.inputError
+        ]}>
+          <TextInput
+            style={styles.input}
+            value={variation.colorCode}
+            onChangeText={(text) => updateVariation(variation.id, 'colorCode', text)}
+            onBlur={() => {
+              setTouched(prev => ({ ...prev, [`${variation.id}_colorCode`]: true }));
+              const error = validateVariationField('colorCode', variation.colorCode);
+              setErrors(prev => ({ ...prev, [`${variation.id}_colorCode`]: error }));
+            }}
+            placeholder="#FFFFFF"
+            autoCapitalize="none"
+          />
+          {variation.colorCode && /^#([0-9A-Fa-f]{3}){1,2}$/.test(variation.colorCode) && (
+            <View style={[styles.colorPreview, { backgroundColor: variation.colorCode }]} />
+          )}
+          <MaterialIcons name="edit" size={20} color="#666" />
+        </View>
+        {touched[`${variation.id}_colorCode`] && errors[`${variation.id}_colorCode`] && (
+          <Text style={styles.errorText}>{errors[`${variation.id}_colorCode`]}</Text>
+        )}
+      </View>
+
+      <View style={styles.formRow}>
+        <View style={[
+          styles.inputContainer,
+          touched[`${variation.id}_colorName`] && errors[`${variation.id}_colorName`] && styles.inputError
+        ]}>
+          <TextInput
+            style={styles.input}
+            value={variation.colorName}
+            onChangeText={(text) => updateVariation(variation.id, 'colorName', text)}
+            onBlur={() => {
+              setTouched(prev => ({ ...prev, [`${variation.id}_colorName`]: true }));
+              const error = validateVariationField('colorName', variation.colorName);
+              setErrors(prev => ({ ...prev, [`${variation.id}_colorName`]: error }));
+            }}
+            placeholder="Enter color name"
+          />
+          <MaterialIcons name="edit" size={20} color="#666" />
+        </View>
+        {touched[`${variation.id}_colorName`] && errors[`${variation.id}_colorName`] && (
+          <Text style={styles.errorText}>{errors[`${variation.id}_colorName`]}</Text>
+        )}
+      </View>
+
+      {/* Images Section */}
+      <Text style={styles.sectionTitle}>Add design images</Text>
+      <Text style={styles.instructionText}>
+        Upload max 6 high-quality images of the clothing design. Show the product from different angles to provide customers with a better view.
+      </Text>
+      
+      <View style={styles.imagesGrid}>
+        <View style={styles.imagesRow}>
+          {renderImageUpload('Front View', 'frontView', 'Front', variation.id)}
+          {renderImageUpload('Back View', 'backView', 'Back', variation.id)}
+        </View>
+        <View style={styles.imagesRow}>
+          {renderImageUpload('Left View', 'leftView', 'Left', variation.id)}
+          {renderImageUpload('Right View', 'rightView', 'Right', variation.id)}
+        </View>
+        <View style={styles.imagesRow}>
+          {renderImageUpload('Close Up 1', 'closeUp1', 'Close Up', variation.id)}
+          {renderImageUpload('Close Up 2', 'closeUp2', 'Close Up', variation.id)}
+        </View>
+      </View>
+
+      {/* 3D Design Image Section */}
+      <Text style={styles.sectionTitle}>Add 3D design image</Text>
+      <Text style={styles.instructionText}>
+        Upload the original source file 3D model (in .extension format) for 360-degree rotation.
+      </Text>
+      
+      {renderFileUpload('3d', 'view-in-ar', 'Add 3D file', variation.id)}
+
+      {/* PDF Specifications Section */}
+      <Text style={styles.sectionTitle}>PDF containing your complete fashion design specifications:</Text>
+      <Text style={styles.instructionText}>
+        This file should provide the production team with all the necessary details such as measurement, sketches, fabric cuts
+      </Text>
+      
+      {renderFileUpload('pdf', 'picture-as-pdf', 'PDF file', variation.id)}
+
+    </View>
+  );
 
   return (
     <SafeAreaView style={styles.container}>
@@ -771,104 +968,22 @@ const AddFashionDesignScreen = ({ navigation }) => {
             (value) => updateCareWash('dryClean', value))}
         </View>
 
-        {/* Add Design Images Section */}
+        {/* Color Variations Section */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Add design images</Text>
+          <Text style={styles.sectionTitle}>Color Variations</Text>
           <Text style={styles.instructionText}>
-            Upload max 6 high-quality images of the clothing design. Show the product from different angles to provide customers with a better view.
+            Add different color variations of your design. Each variation requires its own set of images and color information.
           </Text>
           
-          <View style={styles.imagesGrid}>
-            <View style={styles.imagesRow}>
-              {renderImageUpload('Front View', 'frontView', 'Front')}
-              {renderImageUpload('Back View', 'backView', 'Back')}
-            </View>
-            <View style={styles.imagesRow}>
-              {renderImageUpload('Left View', 'leftView', 'Left')}
-              {renderImageUpload('Right View', 'rightView', 'Right')}
-            </View>
-            <View style={styles.imagesRow}>
-              {renderImageUpload('Close Up 1', 'closeUp1', 'Close Up')}
-              {renderImageUpload('Close Up 2', 'closeUp2', 'Close Up')}
-            </View>
-          </View>
+          {variations.map((variation, index) => renderVariation(variation, index))}
         </View>
 
-        {/* Color Code Section */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Add color code for this design</Text>
-          
-          <View style={styles.formRow}>
-            <View style={[
-              styles.inputContainer,
-              touched.colorCode && errors.colorCode && styles.inputError
-            ]}>
-              <TextInput
-                style={styles.input}
-                value={formData.colorCode}
-                onChangeText={(text) => handleInputChange('colorCode', text)}
-                onBlur={() => handleInputBlur('colorCode')}
-                placeholder="#FFFFFF"
-                autoCapitalize="none"
-              />
-              {formData.colorCode && /^#([0-9A-Fa-f]{3}){1,2}$/.test(formData.colorCode) && (
-                <View style={[styles.colorPreview, { backgroundColor: formData.colorCode }]} />
-              )}
-              <MaterialIcons name="edit" size={20} color="#666" />
-            </View>
-            {touched.colorCode && errors.colorCode && (
-              <Text style={styles.errorText}>{errors.colorCode}</Text>
-            )}
-          </View>
-
-          <View style={styles.formRow}>
-            <View style={[
-              styles.inputContainer,
-              touched.colorName && errors.colorName && styles.inputError
-            ]}>
-              <TextInput
-                style={styles.input}
-                value={formData.colorName}
-                onChangeText={(text) => handleInputChange('colorName', text)}
-                onBlur={() => handleInputBlur('colorName')}
-                placeholder="Enter color name"
-              />
-              <MaterialIcons name="edit" size={20} color="#666" />
-            </View>
-            {touched.colorName && errors.colorName && (
-              <Text style={styles.errorText}>{errors.colorName}</Text>
-            )}
-          </View>
-        </View>
-
-        {/* 3D Design Image Section */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Add 3D design image</Text>
-          <Text style={styles.instructionText}>
-            Upload the original source file 3D model (in .extension format) for 360-degree rotation.
-          </Text>
-          
-          {renderFileUpload('3d', 'view-in-ar', 'Add 3D file')}
-        </View>
-
-        {/* PDF Specifications Section */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>PDF containing your complete fashion design specifications:</Text>
-          <Text style={styles.instructionText}>
-            This file should provide the production team with all the necessary details such as measurement, sketches, fabric cuts
-          </Text>
-          
-          {renderFileUpload('pdf', 'picture-as-pdf', 'PDF file')}
-        </View>
 
         {/* Add More Colors Button */}
         <View style={styles.addMoreColorsContainer}>
           <TouchableOpacity 
             style={styles.addMoreColorsButton}
-            onPress={() => {
-              setAlertMessage('The ability to add multiple color variations will be available in a future update.');
-              setShowErrorAlert(true);
-            }}
+            onPress={addNewVariation}
           >
             <Text style={styles.addMoreColorsText}>+ Add More Colors</Text>
           </TouchableOpacity>
@@ -1163,14 +1278,26 @@ const styles = StyleSheet.create({
     borderStyle: 'dashed',
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden', // Ensure images don't overflow the container
   },
   uploadPlaceholder: {
     alignItems: 'center',
+    justifyContent: 'center',
+    width: '100%',
+    height: '100%',
+  },
+  placeholderImage: {
+    width: '100%',
+    height: '80%',
+    borderRadius: 8,
+    opacity: 0.3, // Make it semi-transparent to show it's a placeholder
   },
   uploadPlaceholderText: {
     fontSize: 12,
-    color: '#ccc',
+    color: '#666',
     marginTop: 4,
+    textAlign: 'center',
+    fontWeight: '500',
   },
   uploadedImage: {
     width: '100%',
@@ -1201,7 +1328,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   addMoreColorsButton: {
-    backgroundColor: '#000',
+    backgroundColor: COLORS.PRIMARY,
     paddingHorizontal: 20,
     paddingVertical: 12,
     borderRadius: 8,
@@ -1221,19 +1348,19 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#fff',
     borderWidth: 1,
-    borderColor: '#000',
+    borderColor: COLORS.PRIMARY,
     paddingVertical: 16,
     borderRadius: 8,
     alignItems: 'center',
   },
   cancelButtonText: {
-    color: '#000',
+    color: COLORS.PRIMARY,
     fontSize: 16,
     fontWeight: '600',
   },
   submitButton: {
     flex: 1,
-    backgroundColor: '#000',
+    backgroundColor: COLORS.PRIMARY,
     paddingVertical: 16,
     borderRadius: 8,
     alignItems: 'center',
@@ -1277,6 +1404,30 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginTop: 4,
     marginLeft: 4,
+  },
+  variationContainer: {
+    backgroundColor: '#f8f9fa',
+    marginBottom: 20,
+    padding: 16,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#e0e0e0',
+  },
+  variationHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  variationTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#333',
+  },
+  removeVariationButton: {
+    padding: 8,
+    borderRadius: 4,
+    backgroundColor: '#ffebee',
   },
 });
 

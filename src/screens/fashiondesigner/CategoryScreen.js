@@ -91,19 +91,27 @@ const CategoryScreen = ({ navigation, route }) => {
   const [showErrorAlert, setShowErrorAlert] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
-  // Get category from route params
-  const category = route?.params?.category || 'Men';
-  
   // Map display category names to backend enum values
   const getCategoryEnumValue = (displayName) => {
     const mapping = {
       'Men': 'MEN',
       'Women': 'WOMEN', 
       'Uni-Sex': 'UNI_SEX',
+      'Unisex': 'UNI_SEX',
       'Kids': 'KID'
     };
     return mapping[displayName] || displayName;
   };
+
+  // Get category from route params
+  const category = route?.params?.category || 'Men';
+  
+  // Debug: Log the category and route params
+  console.log('🔍 CategoryScreen Debug:');
+  console.log('  - Route params:', route?.params);
+  console.log('  - Category from route:', category);
+  console.log('  - Expected enum value:', getCategoryEnumValue(category));
+
 
   const filters = [
     { id: 'all', label: 'All Designs' },
@@ -115,6 +123,15 @@ const CategoryScreen = ({ navigation, route }) => {
   const transformFolderToProduct = (folder) => {
     const variation = folder.variations?.[0]; // Get first variation
     const colors = folder.variations?.map(v => v.colorCode) || ['#B8C5D6'];
+    
+    // Debug: Log the folder data for Uni-Sex category
+    if (folder.categoryFS === 'UNI_SEX' || folder.title?.toLowerCase().includes('uni')) {
+      console.log('🔍 Found Uni-Sex related folder:');
+      console.log('  - Title:', folder.title);
+      console.log('  - CategoryFS:', folder.categoryFS);
+      console.log('  - Status:', folder.status);
+      console.log('  - Full folder data:', JSON.stringify(folder, null, 2));
+    }
     
     return {
       id: folder.idFolder.toString(),
@@ -206,6 +223,21 @@ const CategoryScreen = ({ navigation, route }) => {
     
     // Filter out rejected folders from all filters (like MyDesignScreen)
     const isNotRejected = product.status?.toLowerCase() !== 'rejected';
+    
+    // Enhanced debug for Uni-Sex category
+    if (product.category === 'UNI_SEX' || product.name?.toLowerCase().includes('uni')) {
+      console.log('🔍 Uni-Sex Product Filtering:');
+      console.log('  - Product name:', product.name);
+      console.log('  - Product category:', product.category);
+      console.log('  - Expected category:', expectedCategoryEnum);
+      console.log('  - Category match:', matchesCategory);
+      console.log('  - Product status:', product.status);
+      console.log('  - Selected filter:', selectedFilter);
+      console.log('  - Status match:', matchesFilter);
+      console.log('  - Not rejected:', isNotRejected);
+      console.log('  - Final result:', matchesCategory && matchesFilter && isNotRejected);
+      console.log('---');
+    }
     
     console.log(`🔍 Filtering product: ${product.name}, category: ${product.category} (expected: ${expectedCategoryEnum}), status: ${product.status} (filter: ${selectedFilter})`);
     return matchesCategory && matchesFilter && isNotRejected;
@@ -447,7 +479,7 @@ const styles = StyleSheet.create({
   addButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#8B4513',
+    backgroundColor: COLORS.PRIMARY,
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: 25,
@@ -486,8 +518,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   activeFilterButton: {
-    backgroundColor: '#8B4513',
-    borderColor: '#8B4513',
+    backgroundColor: COLORS.PRIMARY,
+    borderColor: COLORS.PRIMARY,
   },
   filterText: {
     fontSize: 15,

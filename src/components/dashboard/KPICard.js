@@ -21,7 +21,7 @@ const KPICard = ({ title, value, period, icon, trend, trendValue, showTrend = tr
 
   const formatValue = (val, type) => {
     if (type === 'earnings') {
-      return `${val.toFixed(2)} TND`;
+      return `${val.toFixed(3)} TND`;
     } else if (type === 'sales') {
       return `${val} Design${val !== 1 ? 's' : ''}`;
     }

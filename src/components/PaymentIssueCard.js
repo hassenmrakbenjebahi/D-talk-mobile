@@ -98,7 +98,7 @@ const PaymentIssueCard = ({ issue }) => {
       {/* Amount Row */}
       <View style={styles.row}>
         <Text style={styles.label}>Amount</Text>
-        <Text style={styles.amountValue}>{issue.montant || issue.amount}TND</Text>
+        <Text style={styles.amountValue}>{parseFloat(issue.montant || issue.amount || 0).toFixed(3)} TND</Text>
       </View>
 
       {/* Date Row */}

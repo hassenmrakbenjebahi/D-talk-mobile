@@ -207,13 +207,14 @@ export const formatDateTime = (date) => {
 };
 
 // Currency Formatting
-export const formatCurrency = (amount, currency = 'USD') => {
-  if (!amount || isNaN(amount)) return '$0.00';
+export const formatCurrency = (amount, currency = 'TND') => {
+  if (!amount || isNaN(amount)) return '0.00 TND';
   
   return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: currency
-  }).format(amount);
+    style: 'decimal',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  }).format(amount) + ' TND';
 };
 
 // String Utilities

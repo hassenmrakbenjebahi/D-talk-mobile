@@ -234,7 +234,7 @@ const FashionDesignDetailScreen = ({ navigation, route }) => {
         <View style={styles.galleryImageContainer}>
           {isImageLoading ? (
             <View style={[styles.galleryImage, styles.imageLoadingContainer]}>
-              <ActivityIndicator size="large" color="#8B4513" />
+              <ActivityIndicator size="large" color={COLORS.PRIMARY} />
               <Text style={styles.imageLoadingText}>Loading image...</Text>
             </View>
           ) : (
@@ -270,7 +270,7 @@ const FashionDesignDetailScreen = ({ navigation, route }) => {
           <View style={styles.placeholder} />
         </View>
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color="#8B4513" />
+          <ActivityIndicator size="large" color={COLORS.PRIMARY} />
           <Text style={styles.loadingText}>Loading design details...</Text>
         </View>
       </View>
@@ -318,7 +318,7 @@ const FashionDesignDetailScreen = ({ navigation, route }) => {
         <Text style={styles.headerTitle}>Design Details</Text>
         <View style={styles.headerActions}>
           <TouchableOpacity style={styles.updateButton} onPress={handleUpdatePress}>
-            <MaterialIcons name="edit" size={24} color="#8B4513" />
+            <MaterialIcons name="edit" size={24} color={COLORS.PRIMARY} />
           </TouchableOpacity>
         </View>
       </View>
@@ -328,7 +328,7 @@ const FashionDesignDetailScreen = ({ navigation, route }) => {
         <View style={styles.imageContainer}>
           {loadingImages.has('frontView') ? (
             <View style={[styles.designImage, styles.imageLoadingContainer]}>
-              <ActivityIndicator size="large" color="#8B4513" />
+              <ActivityIndicator size="large" color={COLORS.PRIMARY} />
               <Text style={styles.imageLoadingText}>Loading image...</Text>
             </View>
           ) : (
@@ -357,7 +357,7 @@ const FashionDesignDetailScreen = ({ navigation, route }) => {
           <View style={styles.statsRow}>
             <View style={styles.statItem}>
               <Text style={styles.statLabel}>Price</Text>
-              <Text style={styles.statValue}>${folderData.price}</Text>
+              <Text style={styles.statValue}>{parseFloat(folderData.price || 0).toFixed(3)} TND</Text>
             </View>
             <View style={styles.statItem}>
               <Text style={styles.statLabel}>Status</Text>
@@ -413,19 +413,19 @@ const FashionDesignDetailScreen = ({ navigation, route }) => {
             <Text style={styles.sectionTitle}>Care Instructions</Text>
             <View style={styles.careGrid}>
               <View style={styles.careItem}>
-                <MaterialIcons name="local-laundry-service" size={20} color="#8B4513" />
+                <MaterialIcons name="local-laundry-service" size={20} color={COLORS.PRIMARY} />
                 <Text style={styles.careText}>Machine Wash: {folderData.machine_wash ? 'Yes' : 'No'}</Text>
               </View>
               <View style={styles.careItem}>
-                <MaterialIcons name="wash" size={20} color="#8B4513" />
+                <MaterialIcons name="wash" size={20} color={COLORS.PRIMARY} />
                 <Text style={styles.careText}>Hand Wash: {folderData.hand_wash ? 'Yes' : 'No'}</Text>
               </View>
               <View style={styles.careItem}>
-                <MaterialIcons name="thermostat" size={20} color="#8B4513" />
+                <MaterialIcons name="thermostat" size={20} color={COLORS.PRIMARY} />
                 <Text style={styles.careText}>Max Temp: {folderData.max_wash_temperature}°C</Text>
               </View>
               <View style={styles.careItem}>
-                <MaterialIcons name="iron" size={20} color="#8B4513" />
+                <MaterialIcons name="iron" size={20} color={COLORS.PRIMARY} />
                 <Text style={styles.careText}>Iron: {folderData.use_iron ? 'Yes' : 'No'}</Text>
               </View>
             </View>
@@ -462,7 +462,7 @@ const FashionDesignDetailScreen = ({ navigation, route }) => {
                     <View style={styles.imageWrapper}>
                       {loadingImages.has(image.key) ? (
                         <View style={styles.imageLoadingContainer}>
-                          <ActivityIndicator size="large" color="#8B4513" />
+                          <ActivityIndicator size="large" color={COLORS.PRIMARY} />
                           <Text style={styles.imageLoadingText}>Loading...</Text>
                         </View>
                       ) : (
@@ -632,7 +632,7 @@ const styles = StyleSheet.create({
   statValue: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#8B4513',
+    color: '#D4BFAA',
   },
   section: {
     marginBottom: 25,
@@ -795,7 +795,7 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   retryButton: {
-    backgroundColor: '#8B4513',
+    backgroundColor: COLORS.PRIMARY,
     paddingHorizontal: 24,
     paddingVertical: 12,
     borderRadius: 8,

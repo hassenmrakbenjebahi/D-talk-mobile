@@ -635,7 +635,7 @@ const styles = StyleSheet.create({
     marginBottom: 0,
   },
   addCustomTypeButton: {
-    backgroundColor: '#8B4513',
+    backgroundColor: '#D4BFAA',
     borderRadius: 8,
     padding: 10,
     alignItems: 'center',

@@ -161,7 +161,7 @@ const styles = StyleSheet.create({
   },
   bar: {
     width: BAR_WIDTH,
-    backgroundColor: '#D2B48C', // Light brown like reference
+    backgroundColor: '#D4BFAA', // Light brown like reference
     borderRadius: 6,
     minHeight: 4,
     position: 'relative',
@@ -171,7 +171,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: BAR_WIDTH,
     height: 2,
-    backgroundColor: '#8B4513', // Dark brown line at base
+    backgroundColor: '#D4BFAA', // Dark brown line at base
     bottom: 0,
     zIndex: 3,
   },

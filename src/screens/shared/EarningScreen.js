@@ -289,7 +289,7 @@ const EarningScreen = ({ navigation }) => {
             </View>
           ) : (
             <Text style={styles.earningsAmount}>
-              {currentEarnings.toLocaleString()} TND
+              {currentEarnings.toFixed(3)} TND
             </Text>
           )}
 

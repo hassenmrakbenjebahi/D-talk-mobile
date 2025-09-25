@@ -232,7 +232,7 @@ const EditDesignModal = ({ visible, onClose, design, onSuccess }) => {
                 returnKeyType="done"
               />
               <TouchableOpacity style={styles.addButton} onPress={addTag}>
-                <MaterialIcons name="add" size={20} color="#8B4513" />
+                <MaterialIcons name="add" size={20} color="#D4BFAA" />
               </TouchableOpacity>
             </View>
             <View style={styles.tagsContainer}>
@@ -260,7 +260,7 @@ const EditDesignModal = ({ visible, onClose, design, onSuccess }) => {
                 returnKeyType="done"
               />
               <TouchableOpacity style={styles.addButton} onPress={addField}>
-                <MaterialIcons name="add" size={20} color="#8B4513" />
+                <MaterialIcons name="add" size={20} color="#D4BFAA" />
               </TouchableOpacity>
             </View>
             <View style={styles.tagsContainer}>
@@ -329,7 +329,7 @@ const styles = StyleSheet.create({
     color: '#333',
   },
   saveButton: {
-    backgroundColor: '#8B4513',
+    backgroundColor: '#D4BFAA',
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 8,

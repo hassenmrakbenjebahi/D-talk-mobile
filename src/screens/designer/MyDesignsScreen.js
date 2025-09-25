@@ -17,6 +17,7 @@ import { designService } from '../../services/designService';
 import { imageService } from '../../services/imageService';
 import { handleApiError } from '../../utils';
 import { ErrorAlert } from '../../components';
+import { COLORS } from '../../constants';
 
 const { width } = Dimensions.get('window');
 const cardWidth = (width - 60) / 2; // Account for container padding and margins
@@ -327,7 +328,7 @@ const MyDesignsScreen = ({ navigation }) => {
         <View style={styles.imageContainer}>
           {isImageLoading ? (
             <View style={[styles.designImage, styles.imageLoadingContainer]}>
-              <ActivityIndicator size="small" color="#8B4513" />
+              <ActivityIndicator size="small" color={COLORS.PRIMARY} />
             </View>
           ) : (
             <Image 
@@ -341,7 +342,7 @@ const MyDesignsScreen = ({ navigation }) => {
               }}
             />
           )}
-          <View style={[styles.statusBadge, { backgroundColor: getStatusColor(item.status) }]}>
+          <View style={styles.statusBadge}>
             <Text style={styles.statusText}>{getStatusText(item.status)}</Text>
           </View>
         </View>
@@ -349,7 +350,7 @@ const MyDesignsScreen = ({ navigation }) => {
           <Text style={styles.designTitle} numberOfLines={1}>{item.name}</Text>
           <Text style={styles.designCategory} numberOfLines={1}>{item.description || 'Design'}</Text>
           <View style={styles.designStats}>
-            <Text style={styles.designPrice}>${item.price}</Text>
+            <Text style={styles.designPrice}>{parseFloat(item.price || 0).toFixed(3)} TND</Text>
             <Text style={styles.designTags}>{item.tags?.length || 0} tags</Text>
           </View>
         </View>
@@ -362,7 +363,7 @@ const MyDesignsScreen = ({ navigation }) => {
     
     return (
       <View style={styles.loadingFooter}>
-        <ActivityIndicator size="small" color="#8B4513" />
+        <ActivityIndicator size="small" color="#D4BFAA" />
         <Text style={styles.loadingText}>Loading more designs...</Text>
       </View>
     );
@@ -435,7 +436,7 @@ const MyDesignsScreen = ({ navigation }) => {
       {/* Designs Grid */}
       {loading ? (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color="#8B4513" />
+          <ActivityIndicator size="large" color={COLORS.PRIMARY} />
           <Text style={styles.loadingText}>Loading your designs...</Text>
         </View>
       ) : (
@@ -457,8 +458,8 @@ const MyDesignsScreen = ({ navigation }) => {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              colors={['#8B4513']}
-              tintColor="#8B4513"
+              colors={[COLORS.PRIMARY]}
+              tintColor={COLORS.PRIMARY}
             />
           }
         />
@@ -507,7 +508,7 @@ const styles = StyleSheet.create({
   addButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#8B4513',
+    backgroundColor: COLORS.PRIMARY,
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: 25,
@@ -546,8 +547,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   activeFilterButton: {
-    backgroundColor: '#8B4513',
-    borderColor: '#8B4513',
+    backgroundColor: COLORS.PRIMARY,
+    borderColor: COLORS.PRIMARY,
   },
   filterText: {
     fontSize: 15,
@@ -640,7 +641,7 @@ const styles = StyleSheet.create({
   designPrice: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#8B4513',
+    color: COLORS.PRIMARY,
   },
   designTags: {
     fontSize: 12,
@@ -654,6 +655,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 15,
+    backgroundColor: 'rgba(0, 0, 0, 0.3)',
     elevation: 2,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },

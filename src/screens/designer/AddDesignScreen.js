@@ -16,6 +16,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { designService } from '../../services/designService';
 import { handleApiError } from '../../utils';
 import { SuccessAlert, ErrorAlert } from '../../components';
+import { COLORS } from '../../constants';
 
 const AddDesignScreen = ({ navigation }) => {
   const [formData, setFormData] = useState({
@@ -53,7 +54,7 @@ const AddDesignScreen = ({ navigation }) => {
         if (!value.trim()) return 'Price is required';
         const price = parseFloat(value);
         if (isNaN(price) || price <= 0) return 'Please enter a valid price';
-        if (price > 999999) return 'Price must be less than $1,000,000';
+        if (price > 999999) return 'Price must be less than 1,000,000 TND';
         return '';
       case 'originFile':
         if (isOriginFileRequired && !originFile) return 'Origin file is required';
@@ -369,7 +370,7 @@ const AddDesignScreen = ({ navigation }) => {
             styles.priceContainer,
             touched.price && errors.price && styles.inputError
           ]}>
-            <Text style={styles.currencySymbol}>$</Text>
+            <Text style={styles.currencySymbol}>TND</Text>
             <TextInput
               style={styles.priceInput}
               value={formData.price}
@@ -396,7 +397,7 @@ const AddDesignScreen = ({ navigation }) => {
               <Image source={{ uri: imageFile.uri }} style={styles.uploadedImage} />
             ) : (
               <View style={styles.uploadPlaceholder}>
-                <MaterialIcons name="add-photo-alternate" size={48} color="#8B4513" />
+                <MaterialIcons name="add-photo-alternate" size={48} color="#D4BFAA" />
                 <Text style={styles.uploadText}>Upload Design Image</Text>
               </View>
             )}
@@ -429,13 +430,13 @@ const AddDesignScreen = ({ navigation }) => {
           >
             {originFile ? (
               <View style={styles.fileContainer}>
-                <MaterialIcons name="description" size={32} color="#8B4513" />
+                <MaterialIcons name="description" size={32} color="#D4BFAA" />
                 <Text style={styles.fileName}>{originFile.name}</Text>
                 <Text style={styles.fileSize}>{originFile.size ? `${(originFile.size / 1024 / 1024).toFixed(2)} MB` : ''}</Text>
               </View>
             ) : (
               <View style={styles.uploadPlaceholder}>
-                <MaterialIcons name="upload-file" size={48} color="#8B4513" />
+                <MaterialIcons name="upload-file" size={48} color="#D4BFAA" />
                 <Text style={styles.uploadText}>Upload AI or PSD File</Text>
                 <Text style={styles.uploadSubtext}>Max size: 50MB</Text>
               </View>
@@ -552,7 +553,7 @@ const styles = StyleSheet.create({
     color: '#333',
   },
   submitButton: {
-    backgroundColor: '#8B4513',
+    backgroundColor: COLORS.PRIMARY,
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 20,
@@ -597,7 +598,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   requiredToggle: {
-    backgroundColor: '#8B4513',
+    backgroundColor: COLORS.PRIMARY,
     paddingHorizontal: 12,
     paddingVertical: 4,
     borderRadius: 12,
@@ -711,7 +712,7 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   addTagButton: {
-    backgroundColor: '#8B4513',
+    backgroundColor: COLORS.PRIMARY,
     width: 44,
     height: 44,
     borderRadius: 8,

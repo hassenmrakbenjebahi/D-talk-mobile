@@ -82,7 +82,7 @@ const BrandDashboardScreen = ({ navigation }) => {
               style={styles.actionCard}
               onPress={() => navigation.navigate('BrandCollection')}
             >
-              <MaterialIcons name="grid-view" size={32} color="#8B4513" />
+              <MaterialIcons name="grid-view" size={32} color="#D4BFAA" />
               <Text style={styles.actionTitle}>My Collection</Text>
               <Text style={styles.actionSubtitle}>Manage your products</Text>
             </TouchableOpacity>
@@ -91,7 +91,7 @@ const BrandDashboardScreen = ({ navigation }) => {
               style={styles.actionCard}
               onPress={() => navigation.navigate('BrandCart')}
             >
-              <MaterialIcons name="shopping-cart" size={32} color="#8B4513" />
+              <MaterialIcons name="shopping-cart" size={32} color="#D4BFAA" />
               <Text style={styles.actionTitle}>Cart</Text>
               <Text style={styles.actionSubtitle}>View your cart</Text>
             </TouchableOpacity>
@@ -100,7 +100,7 @@ const BrandDashboardScreen = ({ navigation }) => {
               style={styles.actionCard}
               onPress={() => navigation.navigate('BrandFavourite')}
             >
-              <MaterialIcons name="favorite" size={32} color="#8B4513" />
+              <MaterialIcons name="favorite" size={32} color="#D4BFAA" />
               <Text style={styles.actionTitle}>Favorites</Text>
               <Text style={styles.actionSubtitle}>Your saved items</Text>
             </TouchableOpacity>
@@ -109,7 +109,7 @@ const BrandDashboardScreen = ({ navigation }) => {
               style={styles.actionCard}
               onPress={() => navigation.navigate('BrandPayment')}
             >
-              <MaterialIcons name="payment" size={32} color="#8B4513" />
+              <MaterialIcons name="payment" size={32} color="#D4BFAA" />
               <Text style={styles.actionTitle}>Payment</Text>
               <Text style={styles.actionSubtitle}>Manage payments</Text>
             </TouchableOpacity>
@@ -209,7 +209,7 @@ const styles = StyleSheet.create({
   welcomeTitle: {
     fontSize: 28,
     fontWeight: 'bold',
-    color: '#8B4513',
+    color: '#D4BFAA',
     marginBottom: 8,
   },
   welcomeSubtitle: {

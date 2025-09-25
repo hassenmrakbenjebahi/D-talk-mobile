@@ -420,7 +420,7 @@ const EditFashionDesignScreen = ({ navigation, route }) => {
           <View style={styles.placeholder} />
         </View>
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color="#8B4513" />
+          <ActivityIndicator size="large" color="#D4BFAA" />
           <Text style={styles.loadingText}>Loading design data...</Text>
         </View>
       </View>
@@ -444,9 +444,9 @@ const EditFashionDesignScreen = ({ navigation, route }) => {
           disabled={saving}
         >
           {saving ? (
-            <ActivityIndicator size="small" color="#8B4513" />
+            <ActivityIndicator size="small" color="#D4BFAA" />
           ) : (
-            <MaterialIcons name="save" size={24} color="#8B4513" />
+            <MaterialIcons name="save" size={24} color="#D4BFAA" />
           )}
         </TouchableOpacity>
       </View>
@@ -633,7 +633,7 @@ const EditFashionDesignScreen = ({ navigation, route }) => {
               <MaterialIcons 
                 name={formData.machine_wash ? "check-box" : "check-box-outline-blank"} 
                 size={24} 
-                color="#8B4513" 
+                color="#D4BFAA" 
               />
               <Text style={styles.checkboxLabel}>Machine Wash</Text>
             </TouchableOpacity>
@@ -645,7 +645,7 @@ const EditFashionDesignScreen = ({ navigation, route }) => {
               <MaterialIcons 
                 name={formData.hand_wash ? "check-box" : "check-box-outline-blank"} 
                 size={24} 
-                color="#8B4513" 
+                color="#D4BFAA" 
               />
               <Text style={styles.checkboxLabel}>Hand Wash</Text>
             </TouchableOpacity>
@@ -657,7 +657,7 @@ const EditFashionDesignScreen = ({ navigation, route }) => {
               <MaterialIcons 
                 name={formData.use_bleach ? "check-box" : "check-box-outline-blank"} 
                 size={24} 
-                color="#8B4513" 
+                color="#D4BFAA" 
               />
               <Text style={styles.checkboxLabel}>Use Bleach</Text>
             </TouchableOpacity>
@@ -669,7 +669,7 @@ const EditFashionDesignScreen = ({ navigation, route }) => {
               <MaterialIcons 
                 name={formData.use_iron ? "check-box" : "check-box-outline-blank"} 
                 size={24} 
-                color="#8B4513" 
+                color="#D4BFAA" 
               />
               <Text style={styles.checkboxLabel}>Use Iron</Text>
             </TouchableOpacity>
@@ -681,7 +681,7 @@ const EditFashionDesignScreen = ({ navigation, route }) => {
               <MaterialIcons 
                 name={formData.use_clean ? "check-box" : "check-box-outline-blank"} 
                 size={24} 
-                color="#8B4513" 
+                color="#D4BFAA" 
               />
               <Text style={styles.checkboxLabel}>Use Clean</Text>
             </TouchableOpacity>
@@ -767,7 +767,7 @@ const EditFashionDesignScreen = ({ navigation, route }) => {
                     </View>
                   ) : (
                     <View style={styles.imageUploadPlaceholder}>
-                      <MaterialIcons name="add-a-photo" size={32} color="#8B4513" />
+                      <MaterialIcons name="add-a-photo" size={32} color="#D4BFAA" />
                       <Text style={styles.imageUploadText}>Select Image</Text>
                     </View>
                   )}
@@ -793,12 +793,12 @@ const EditFashionDesignScreen = ({ navigation, route }) => {
               >
                 {files.file_3d ? (
                   <View style={styles.filePreview}>
-                    <MaterialIcons name="folder-zip" size={24} color="#8B4513" />
+                    <MaterialIcons name="folder-zip" size={24} color="#D4BFAA" />
                     <Text style={styles.filePreviewText}>3D File Selected</Text>
                   </View>
                 ) : (
                   <View style={styles.fileUploadPlaceholder}>
-                    <MaterialIcons name="cloud-upload" size={32} color="#8B4513" />
+                    <MaterialIcons name="cloud-upload" size={32} color="#D4BFAA" />
                     <Text style={styles.fileUploadText}>Select 3D File</Text>
                   </View>
                 )}
@@ -816,12 +816,12 @@ const EditFashionDesignScreen = ({ navigation, route }) => {
               >
                 {files.pdfFile ? (
                   <View style={styles.filePreview}>
-                    <MaterialIcons name="picture-as-pdf" size={24} color="#8B4513" />
+                    <MaterialIcons name="picture-as-pdf" size={24} color="#D4BFAA" />
                     <Text style={styles.filePreviewText}>PDF File Selected</Text>
                   </View>
                 ) : (
                   <View style={styles.fileUploadPlaceholder}>
-                    <MaterialIcons name="cloud-upload" size={32} color="#8B4513" />
+                    <MaterialIcons name="cloud-upload" size={32} color="#D4BFAA" />
                     <Text style={styles.fileUploadText}>Select PDF File</Text>
                   </View>
                 )}
@@ -964,8 +964,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
   },
   selectedCategory: {
-    backgroundColor: '#8B4513',
-    borderColor: '#8B4513',
+    backgroundColor: '#D4BFAA',
+    borderColor: '#D4BFAA',
   },
   categoryText: {
     fontSize: 14,
@@ -1040,7 +1040,7 @@ const styles = StyleSheet.create({
   },
   imageUploadText: {
     fontSize: 12,
-    color: '#8B4513',
+    color: '#D4BFAA',
     marginTop: 4,
   },
   imagePreview: {
@@ -1078,7 +1078,7 @@ const styles = StyleSheet.create({
   },
   fileUploadText: {
     fontSize: 12,
-    color: '#8B4513',
+    color: '#D4BFAA',
     marginTop: 4,
   },
   filePreview: {

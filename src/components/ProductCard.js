@@ -35,7 +35,7 @@ const ProductCard = ({
 
   return (
     <TouchableOpacity style={styles.card} onPress={handleCardPress}>
-      {/* Product Image Section */}
+        {/* Product Image Section */}
       <View style={styles.imageContainer}>
         <Image 
           source={image || require('../../assets/images/styles/t1.jpg')} 
@@ -59,7 +59,7 @@ const ProductCard = ({
 
         {/* Price */}
         <Text style={styles.price}>
-          {price || '55.00'}TND
+          {price || '55.00'} TND
         </Text>
 
         {/* Color Swatches */}

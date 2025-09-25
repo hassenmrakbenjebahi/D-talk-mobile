@@ -9,14 +9,10 @@ import {
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { COLORS } from '../constants';
-import { useLogout } from '../hooks';
 
 const BrandSideMenu = ({ navigation, activeScreen, onClose }) => {
   const [collectionExpanded, setCollectionExpanded] = useState(false);
   const [activeSubItem, setActiveSubItem] = useState(null);
-  
-  // Use logout hook
-  const { confirmLogout } = useLogout();
 
   const menuItems = [
     {
@@ -147,7 +143,7 @@ const BrandSideMenu = ({ navigation, activeScreen, onClose }) => {
           <MaterialIcons
             name={item.icon}
             size={24}
-            color={(isActive || (isCollection && isCollectionActive)) ? '#8B4513' : '#666'}
+            color={(isActive || (isCollection && isCollectionActive)) ? '#D4BFAA' : '#666'}
             style={styles.menuIcon}
           />
           <Text
@@ -162,7 +158,7 @@ const BrandSideMenu = ({ navigation, activeScreen, onClose }) => {
             <MaterialIcons
               name={collectionExpanded ? 'expand-less' : 'expand-more'}
               size={20}
-              color={(isActive || isCollectionActive) ? '#8B4513' : '#666'}
+              color={(isActive || isCollectionActive) ? '#D4BFAA' : '#666'}
               style={styles.expandIcon}
             />
           )}
@@ -215,15 +211,6 @@ const BrandSideMenu = ({ navigation, activeScreen, onClose }) => {
       <ScrollView style={styles.menuContainer} showsVerticalScrollIndicator={false}>
         {menuItems.map(renderMenuItem)}
       </ScrollView>
-
-      {/* Logout Button */}
-      <TouchableOpacity 
-        style={styles.logoutButton} 
-        onPress={() => confirmLogout(navigation)}
-      >
-        <MaterialIcons name="logout" size={24} color="#fff" />
-        <Text style={styles.logoutButtonText}>Logout</Text>
-      </TouchableOpacity>
 
       {/* Close Button */}
       <TouchableOpacity style={styles.closeButton} onPress={onClose}>
@@ -290,7 +277,7 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   activeMenuText: {
-    color: '#8B4513',
+    color: '#D4BFAA',
     fontWeight: '600',
   },
   subMenuContainer: {
@@ -313,29 +300,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#666',
   },
-  logoutButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#DC3545',
-    marginHorizontal: 20,
-    marginTop: 10,
-    marginBottom: 10,
-    paddingVertical: 15,
-    paddingHorizontal: 20,
-    borderRadius: 8,
-    elevation: 3,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 4,
-  },
-  logoutButtonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '600',
-    marginLeft: 8,
-  },
   closeButton: {
     alignSelf: 'center',
     padding: 15,
@@ -350,10 +314,10 @@ const styles = StyleSheet.create({
     marginHorizontal: 10,
   },
   activeSubMenuLine: {
-    backgroundColor: '#8B4513',
+    backgroundColor: '#D4BFAA',
   },
   activeSubMenuText: {
-    color: '#8B4513',
+    color: '#D4BFAA',
     fontWeight: '600',
   },
 });

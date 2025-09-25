@@ -16,6 +16,7 @@ import { imageService } from '../../services/imageService';
 import { handleApiError } from '../../utils';
 import EditDesignModal from '../../components/EditDesignModal';
 import { SuccessAlert, ErrorAlert } from '../../components';
+import { COLORS } from '../../constants';
 
 const { width } = Dimensions.get('window');
 
@@ -193,7 +194,7 @@ const DetailDesignScreen = ({ navigation, route }) => {
           <View style={styles.placeholder} />
         </View>
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color="#8B4513" />
+          <ActivityIndicator size="large" color={COLORS.PRIMARY} />
           <Text style={styles.loadingText}>Loading design details...</Text>
         </View>
       </View>
@@ -241,7 +242,7 @@ const DetailDesignScreen = ({ navigation, route }) => {
         <Text style={styles.headerTitle}>Design Details</Text>
         <View style={styles.headerActions}>
           <TouchableOpacity style={styles.editButton} onPress={handleEditPress}>
-            <MaterialIcons name="edit" size={24} color="#8B4513" />
+            <MaterialIcons name="edit" size={24} color={COLORS.PRIMARY} />
           </TouchableOpacity>
           <TouchableOpacity style={styles.deleteButton} onPress={handleDeletePress}>
             <MaterialIcons name="delete" size={24} color="#F44336" />
@@ -254,7 +255,7 @@ const DetailDesignScreen = ({ navigation, route }) => {
         <View style={styles.imageContainer}>
           {imageLoading ? (
             <View style={[styles.designImage, styles.imageLoadingContainer]}>
-              <ActivityIndicator size="large" color="#8B4513" />
+              <ActivityIndicator size="large" color={COLORS.PRIMARY} />
               <Text style={styles.imageLoadingText}>Loading image...</Text>
             </View>
           ) : (
@@ -269,7 +270,7 @@ const DetailDesignScreen = ({ navigation, route }) => {
               }}
             />
           )}
-          <View style={[styles.statusBadge, { backgroundColor: getStatusColor(design.status) }]}>
+          <View style={styles.statusBadge}>
             <Text style={styles.statusText}>{getStatusText(design.status)}</Text>
           </View>
         </View>
@@ -283,7 +284,7 @@ const DetailDesignScreen = ({ navigation, route }) => {
           <View style={styles.statsRow}>
             <View style={styles.statItem}>
               <Text style={styles.statLabel}>Price</Text>
-              <Text style={styles.statValue}>${design.price}</Text>
+              <Text style={styles.statValue}>{parseFloat(design.price || 0).toFixed(3)} TND</Text>
             </View>
             <View style={styles.statItem}>
               <Text style={styles.statLabel}>Status</Text>
@@ -449,6 +450,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 16,
+    backgroundColor: 'rgba(0, 0, 0, 0.3)',
   },
   statusText: {
     fontSize: 12,
@@ -490,7 +492,7 @@ const styles = StyleSheet.create({
   statValue: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#8B4513',
+    color: COLORS.PRIMARY,
   },
   section: {
     marginBottom: 25,
@@ -580,7 +582,7 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   retryButton: {
-    backgroundColor: '#8B4513',
+    backgroundColor: COLORS.PRIMARY,
     paddingHorizontal: 24,
     paddingVertical: 12,
     borderRadius: 8,

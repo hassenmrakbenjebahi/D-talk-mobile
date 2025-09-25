@@ -112,7 +112,7 @@ const ArtworkCarousel = ({ title, data, onItemPress }) => {
           
           <View style={styles.itemInfo}>
             <Text style={styles.itemTitle}>{currentItem.designName}</Text>
-            <Text style={styles.itemPrice}>{currentItem.price} TND</Text>
+            <Text style={styles.itemPrice}>{parseFloat(currentItem.price || 0).toFixed(3)} TND</Text>
             <Text style={styles.itemStats}>
               {currentItem.orderCount} Purchase{currentItem.orderCount !== 1 ? 's' : ''}
             </Text>

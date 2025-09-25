@@ -9,11 +9,8 @@ import {
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { COLORS } from '../constants';
-import { useLogout } from '../hooks';
 
 const SideMenu = ({ navigation, activeScreen, onClose }) => {
-  // Use logout hook
-  const { confirmLogout } = useLogout();
   const menuItems = [
     {
       id: 'dashboard',
@@ -77,7 +74,7 @@ const SideMenu = ({ navigation, activeScreen, onClose }) => {
         <MaterialIcons
           name={item.icon}
           size={24}
-          color={isActive ? '#8B4513' : '#666'}
+          color={isActive ? '#D4BFAA' : '#666'}
           style={styles.menuIcon}
         />
         <Text
@@ -110,15 +107,6 @@ const SideMenu = ({ navigation, activeScreen, onClose }) => {
         {menuItems.map(renderMenuItem)}
       </ScrollView>
 
-      {/* Logout Button */}
-      <TouchableOpacity 
-        style={styles.logoutButton} 
-        onPress={() => confirmLogout(navigation)}
-      >
-        <MaterialIcons name="logout" size={24} color="#fff" />
-        <Text style={styles.logoutButtonText}>Logout</Text>
-      </TouchableOpacity>
-
       {/* Close Button */}
       <TouchableOpacity style={styles.closeButton} onPress={onClose}>
         <MaterialIcons name="close" size={24} color="#666" />
@@ -150,7 +138,7 @@ const styles = StyleSheet.create({
   logoText: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: '#8B4513',
+    color: '#D4BFAA',
     marginTop: 10,
   },
   arabicText: {
@@ -172,7 +160,7 @@ const styles = StyleSheet.create({
     borderBottomColor: '#e0e0e0',
   },
   activeMenuItem: {
-    backgroundColor: '#8B4513',
+    backgroundColor: '#D4BFAA',
   },
   menuIcon: {
     marginRight: 15,
@@ -186,29 +174,6 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontWeight: '600',
   },
-  logoutButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#DC3545',
-    marginHorizontal: 20,
-    marginTop: 10,
-    marginBottom: 10,
-    paddingVertical: 15,
-    paddingHorizontal: 20,
-    borderRadius: 8,
-    elevation: 3,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 4,
-  },
-  logoutButtonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '600',
-    marginLeft: 8,
-  },
   closeButton: {
     alignSelf: 'center',
     padding: 15,
@@ -216,4 +181,4 @@ const styles = StyleSheet.create({
   },
 });
 
-export default SideMenu; 
+export default SideMenu;

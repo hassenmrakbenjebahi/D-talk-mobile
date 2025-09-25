@@ -187,7 +187,7 @@ const SalesOverviewScreen = ({ navigation }) => {
           {overviewData.length > 0 && (
             <View style={styles.summaryContainer}>
               <Text style={styles.summaryText}>
-                Total Sales: ${totalSales.toFixed(2)} | {totalPurchases} Orders
+                Total Sales: {totalSales.toFixed(2)} TND | {totalPurchases} Orders
               </Text>
             </View>
           )}
@@ -249,7 +249,7 @@ const SalesOverviewScreen = ({ navigation }) => {
             <View style={styles.salesDetails}>
               <View style={styles.detailRow}>
                 <Text style={styles.detailLabel}>Design Price:</Text>
-                <Text style={styles.priceValue}>${(item.priceDesign || 0).toFixed(2)}</Text>
+                <Text style={styles.priceValue}>{(item.priceDesign || 0).toFixed(3)} TND</Text>
               </View>
               
               <View style={styles.detailRow}>
@@ -266,7 +266,7 @@ const SalesOverviewScreen = ({ navigation }) => {
               
               <View style={styles.detailRow}>
                 <Text style={styles.detailLabel}>Total Revenue:</Text>
-                <Text style={styles.priceValue}>${(item.totalPrice || 0).toFixed(2)}</Text>
+                <Text style={styles.priceValue}>{(item.totalPrice || 0).toFixed(3)} TND</Text>
               </View>
               
               <View style={styles.detailRow}>

@@ -4,16 +4,18 @@ import Svg, { Path, G, Text as SvgText } from 'react-native-svg';
 import { COLORS } from '../../constants';
 
 const { width, height } = Dimensions.get('window');
-const CHART_SIZE = Math.min(width * 0.35, height * 0.25); // Better responsive sizing
+const CHART_SIZE = Math.min(width * 0.35, height * 0.25);
 
 // Exact colors from reference image
 const DEFAULT_COLORS = ['#00D4FF', '#FF6B35', '#FF1744', '#9C27B0'];
+const SPECIAL_COLORS = {
+  ZERO: '#4A90E2',      // Blue for 0%
+  FULL: '#2196F3',      // Darker blue for 100%
+  DEFAULT: '#00D4FF'    // Default blue for other cases
+};
 
 const PieChart = ({ data, colors = DEFAULT_COLORS }) => {
-  // Debug: Log the data being passed to PieChart
-  console.log('📊 PieChart received data:', data);
-  
-  // Check if we have real data
+  // Check if we have data
   if (!data || data.length === 0) {
     return (
       <View style={styles.container}>
@@ -26,35 +28,75 @@ const PieChart = ({ data, colors = DEFAULT_COLORS }) => {
     );
   }
 
-  // Sort data by percentage (largest first) to match the image layout
+  // Sort data by percentage (largest first)
   const sortedData = [...data].sort((a, b) => b.percentage - a.percentage);
   
-  // Senior Developer Solution: Handle overlapping percentages and normalize data
-  const totalPercentage = sortedData.reduce((sum, item) => sum + item.percentage, 0);
-  const normalizedData = totalPercentage > 100 ? 
-    // If total > 100%, normalize based on actual sales data
-    sortedData.map(item => ({
+  // Check if all categories have the same percentage
+  const firstPercentage = sortedData[0]?.percentage || 0;
+  const allSamePercentage = sortedData.every(item => item.percentage === firstPercentage);
+  
+  // If all categories have the same percentage, divide equally
+  let processedData = sortedData;
+  if (allSamePercentage && sortedData.length > 1) {
+    const equalPercentage = 100 / sortedData.length;
+    processedData = sortedData.map(item => ({
       ...item,
-      percentage: (item.totalSales / sortedData.reduce((sum, i) => sum + i.totalSales, 0)) * 100
-    })) :
-    // If total <= 100%, use percentages as-is
-    sortedData;
+      percentage: equalPercentage
+    }));
+  }
+  
+  // Ensure minimum percentage for visibility (at least 1% for each segment)
+  processedData = processedData.map(item => ({
+    ...item,
+    percentage: Math.max(item.percentage, 1)
+  }));
+  
+  // Ensure we have valid data
+  if (processedData.length === 0) {
+    return (
+      <View style={styles.container}>
+        <Text style={styles.chartTitle}>Sales by Design Category</Text>
+        <View style={styles.emptyChart}>
+          <Text style={styles.emptyText}>No data available</Text>
+          <Text style={styles.emptySubtext}>Your sales data will appear here</Text>
+        </View>
+      </View>
+    );
+  }
   
   // Create segments with proper angle calculation
-  let currentAngle = 0; // Start from 0 degrees (right side)
-  const segments = normalizedData.map((item, index) => {
+  let currentAngle = 0;
+  const segments = processedData.map((item, index) => {
     const angle = (item.percentage / 100) * 360;
     const startAngle = currentAngle;
     const endAngle = currentAngle + angle;
     currentAngle = endAngle;
+    
+    // Determine color based on percentage
+    let segmentColor;
+    if (item.percentage === 0) {
+      segmentColor = SPECIAL_COLORS.ZERO; // Blue for 0%
+    } else if (item.percentage === 100) {
+      segmentColor = SPECIAL_COLORS.FULL; // Darker blue for 100%
+    } else {
+      segmentColor = colors[index % colors.length];
+    }
+    
+    // Debug logging
+    console.log(`Segment ${index}: ${item.title || item.name || item.categoryName || `Category ${index + 1}`}`, {
+      percentage: item.percentage,
+      angle: angle,
+      startAngle: startAngle,
+      endAngle: endAngle,
+      color: segmentColor
+    });
     
     return {
       ...item,
       startAngle,
       endAngle,
       angle,
-      color: colors[index % colors.length],
-      originalPercentage: sortedData[index].percentage, // Keep original for display
+      color: segmentColor,
     };
   });
 
@@ -69,50 +111,63 @@ const PieChart = ({ data, colors = DEFAULT_COLORS }) => {
 
   // Helper function to create arc path
   const createArcPath = (centerX, centerY, radius, startAngle, endAngle) => {
-    const start = polarToCartesian(centerX, centerY, radius, endAngle);
-    const end = polarToCartesian(centerX, centerY, radius, startAngle);
+    const start = polarToCartesian(centerX, centerY, radius, startAngle);
+    const end = polarToCartesian(centerX, centerY, radius, endAngle);
     const largeArcFlag = endAngle - startAngle <= 180 ? "0" : "1";
+    
+    // Ensure minimum angle for visibility
+    const angleDiff = endAngle - startAngle;
+    if (angleDiff < 0.1) {
+      // If angle is too small, make it at least 1 degree
+      const adjustedEndAngle = startAngle + 1;
+      const adjustedEnd = polarToCartesian(centerX, centerY, radius, adjustedEndAngle);
+      return [
+        "M", centerX, centerY,
+        "L", start.x, start.y,
+        "A", radius, radius, 0, "0", 1, adjustedEnd.x, adjustedEnd.y,
+        "Z"
+      ].join(" ");
+    }
     
     return [
       "M", centerX, centerY,
       "L", start.x, start.y,
-      "A", radius, radius, 0, largeArcFlag, 0, end.x, end.y,
+      "A", radius, radius, 0, largeArcFlag, 1, end.x, end.y,
       "Z"
     ].join(" ");
   };
 
   const centerX = CHART_SIZE / 2;
   const centerY = CHART_SIZE / 2;
-  const radius = (CHART_SIZE * 0.38); // Perfect radius for optimal visibility
+  const radius = (CHART_SIZE * 0.35);
 
   return (
     <View style={styles.container}>
       {/* Centered Pie Chart */}
       <View style={styles.chartContainer}>
-        <Svg width={CHART_SIZE} height={CHART_SIZE}>
-          <G x={centerX} y={centerY}>
-            {segments.map((segment, index) => {
-              const pathData = createArcPath(0, 0, radius, segment.startAngle, segment.endAngle);
+        <Svg width={CHART_SIZE} height={CHART_SIZE} viewBox={`0 0 ${CHART_SIZE} ${CHART_SIZE}`}>
+          {segments.map((segment, index) => {
+            const pathData = createArcPath(centerX, centerY, radius, segment.startAngle, segment.endAngle);
               
               return (
                 <G key={index}>
                   <Path
                     d={pathData}
                     fill={segment.color}
-                    stroke="white"
+                    stroke="#ffffff"
                     strokeWidth="2"
                   />
-                  {/* Percentage labels on segments */}
-                  {segment.percentage > 8 && ( // Show percentage for segments > 8%
+                  {/* Percentage labels positioned on segments */}
+                  {segment.percentage > 8 && (
                     <SvgText
-                      x={0}
-                      y={0}
+                      x={polarToCartesian(centerX, centerY, radius * 0.7, (segment.startAngle + segment.endAngle) / 2).x}
+                      y={polarToCartesian(centerX, centerY, radius * 0.7, (segment.startAngle + segment.endAngle) / 2).y}
                       fontSize="12"
                       fontWeight="bold"
-                      fill="white"
+                      fill="#000000"
                       textAnchor="middle"
                       alignmentBaseline="middle"
-                      stroke="black"
+                      stroke="#f0f0f0"
                       strokeWidth="0.5"
                       paintOrder="stroke fill"
                     >
@@ -122,7 +177,6 @@ const PieChart = ({ data, colors = DEFAULT_COLORS }) => {
                 </G>
               );
             })}
-          </G>
         </Svg>
       </View>
       
@@ -134,21 +188,17 @@ const PieChart = ({ data, colors = DEFAULT_COLORS }) => {
           contentContainerStyle={styles.legendScrollContainer}
           style={styles.legendScrollView}
         >
-          {normalizedData.map((item, index) => {
-            console.log(`📊 Legend item ${index}:`, { title: item.title, percentage: item.percentage });
+          {segments.map((segment, index) => {
             return (
               <View key={index} style={styles.legendItem}>
                 <View 
                   style={[
                     styles.legendColor, 
-                    { backgroundColor: colors[index % colors.length] }
+                    { backgroundColor: segment.color }
                   ]} 
                 />
                 <Text style={styles.legendText} numberOfLines={1} ellipsizeMode="tail">
-                  {item.title || item.name || item.categoryName || `Category ${index + 1}`}
-                </Text>
-                <Text style={styles.legendPercentage}>
-                  {Math.round(item.percentage)}%
+                  {segment.title || segment.name || segment.categoryName || `Category ${index + 1}`}
                 </Text>
               </View>
             );
@@ -184,6 +234,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
     overflow: 'hidden',
     zIndex: 1,
+    borderRadius: CHART_SIZE / 2,
   },
   emptyChart: {
     width: CHART_SIZE,
@@ -233,14 +284,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 8,
-    paddingHorizontal: 12,
+    paddingHorizontal: 16,
     backgroundColor: COLORS.WHITE,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: COLORS.BORDER_LIGHT,
     marginRight: 12,
-    minWidth: 100,
-    maxWidth: 150,
+    minWidth: 120,
+    maxWidth: 200,
+    flexShrink: 0,
     zIndex: 15,
     elevation: 15,
     // Clean shadow
@@ -272,12 +324,8 @@ const styles = StyleSheet.create({
     textAlign: 'left',
     letterSpacing: 0.2,
     flex: 1,
-    marginRight: 8,
-  },
-  legendPercentage: {
-    fontSize: 11,
-    color: COLORS.TEXT_SECONDARY,
-    fontWeight: '500',
+    flexShrink: 0,
+    includeFontPadding: false,
   },
 });
 

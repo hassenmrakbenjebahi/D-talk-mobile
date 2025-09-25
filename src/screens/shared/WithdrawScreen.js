@@ -418,7 +418,7 @@ const WithdrawScreen = ({ navigation, route }) => {
               <Text style={styles.loadingText}>Loading...</Text>
             </View>
           ) : (
-            <Text style={styles.balanceAmount}>{totalBalance.toLocaleString()} TND</Text>
+            <Text style={styles.balanceAmount}>{totalBalance.toFixed(3)} TND</Text>
           )}
         </View>
         {!loadingEarnings && (
@@ -442,7 +442,7 @@ const WithdrawScreen = ({ navigation, route }) => {
             <View style={styles.warningSection}>
               <MaterialIcons name="warning" size={16} color={COLORS.ERROR} />
               <Text style={styles.warningText}>
-                You need at least 100 TND to withdraw. Current earnings: {totalBalance.toFixed(1)} TND
+                You need at least 100 TND to withdraw. Current earnings: {totalBalance.toFixed(3)} TND
               </Text>
             </View>
           ) : (
